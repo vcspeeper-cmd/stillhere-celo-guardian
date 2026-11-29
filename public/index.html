@@ -1,372 +1,370 @@
 <!doctype html>
-<html lang="en">
+<html lang="zh-CN">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>StillHere — Solo-Living Safety Guardian on Celo</title>
-  <link rel="icon" href="icon.svg" type="image/svg+xml">
-  <style>
-    :root {
-      --bg: #f6f8f4;
-      --surface: #ffffff;
-      --ink: #111b14;
-      --muted: #4b5d52;
-      --green: #0f7b3e;
-      --green-deep: #0b5d2f;
-      --amber: #b45309;
-      --amber-bg: #fef3c7;
-      --red: #b91c1c;
-      --red-bg: #fee2e2;
-      --line: #d4ddd6;
-      --radius: 18px;
-    }
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Noto Sans CJK SC", sans-serif;
-      background: var(--bg);
-      color: var(--ink);
-      line-height: 1.5;
-    }
-    header {
-      background: var(--surface);
-      border-bottom: 2px solid var(--line);
-      padding: 16px 24px;
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-    }
-    .brand { display: flex; align-items: center; gap: 12px; }
-    .brand h1 { margin: 0; font-size: 1.5rem; letter-spacing: -0.02em; }
-    .pill {
-      display: inline-flex; align-items: center; gap: 6px;
-      padding: 6px 12px; border-radius: 999px; font-weight: 700; font-size: 0.85rem;
-      background: #e6f4ea; color: var(--green-deep); border: 1px solid #b7dfc4;
-    }
-    .pill.warn { background: var(--amber-bg); color: #78350f; border-color: #fcd34d; }
-    .pill.danger { background: var(--red-bg); color: var(--red); border-color: #fca5a5; }
-    main { max-width: 1120px; margin: 24px auto; padding: 0 18px 48px; display: grid; gap: 20px; }
-    .grid { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 20px; }
-    @media (max-width: 860px) { .grid { grid-template-columns: 1fr; } }
-    .card {
-      background: var(--surface); border: 2px solid var(--line); border-radius: var(--radius);
-      padding: 22px; box-shadow: 0 6px 20px rgba(17, 27, 20, 0.04);
-    }
-    .card h2 { margin: 0 0 12px; font-size: 1.25rem; }
-    .checkin-box { text-align: center; display: flex; flex-direction: column; align-items: center; gap: 16px; }
-    .big-btn {
-      width: 100%; max-width: 420px; min-height: 128px;
-      border: 0; border-radius: 26px; cursor: pointer;
-      background: linear-gradient(180deg, #169c51, var(--green));
-      color: #fff; font-size: 1.85rem; font-weight: 800; letter-spacing: 0.01em;
-      box-shadow: 0 12px 28px rgba(15, 123, 62, 0.28);
-      transition: transform 0.08s ease, filter 0.12s ease;
-    }
-    .big-btn:hover:not(:disabled) { filter: brightness(1.04); }
-    .big-btn:active:not(:disabled) { transform: scale(0.985); }
-    .big-btn:disabled { background: #94a39a; box-shadow: none; cursor: not-allowed; }
-    .countdown { font-size: 2.6rem; font-weight: 800; font-variant-numeric: tabular-nums; margin: 0; }
-    .sub { color: var(--muted); font-size: 0.98rem; margin: 0; }
-    .btn-row { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; width: 100%; }
-    button.sec, button.danger-btn {
-      border-radius: 12px; padding: 11px 16px; font-size: 0.95rem; font-weight: 700; cursor: pointer;
-      border: 2px solid var(--line); background: #f8faf9; color: var(--ink);
-    }
-    button.sec:hover:not(:disabled) { background: #ebf2ed; }
-    button.danger-btn { border-color: #fca5a5; background: #fff5f5; color: var(--red); }
-    button.danger-btn:hover:not(:disabled) { background: var(--red-bg); }
-    form { display: grid; gap: 12px; }
-    .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-    label { display: flex; flex-direction: column; gap: 4px; font-size: 0.88rem; font-weight: 700; color: var(--muted); }
-    input, select {
-      font: inherit; font-weight: 600; color: var(--ink);
-      padding: 10px 12px; border-radius: 10px; border: 2px solid var(--line); background: #fff;
-    }
-    .tracks { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
-    @media (max-width: 720px) { .tracks { grid-template-columns: repeat(2, 1fr); } }
-    .track { border: 1.5px solid var(--line); border-radius: 12px; padding: 12px; background: #fbfdfb; }
-    .track b { display: block; font-size: 0.92rem; }
-    .track span { font-size: 0.8rem; color: var(--muted); }
-    .steps { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
-    .step {
-      border: 1.5px solid var(--line); border-radius: 12px; padding: 12px 14px;
-      display: grid; gap: 4px; background: #fcfdfc;
-    }
-    .step-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-weight: 700; }
-    .step-meta { font-size: 0.82rem; color: var(--muted); word-break: break-all; }
-    .badge { padding: 2px 8px; border-radius: 999px; font-size: 0.78rem; font-weight: 800; text-transform: uppercase; }
-    .badge.pending { background: #e5e7eb; color: #374151; }
-    .badge.running { background: #dbeafe; color: #1d4ed8; }
-    .badge.succeeded { background: #dcfce7; color: #166534; }
-    .badge.failed { background: #fee2e2; color: #991b1b; }
-    .badge.skipped { background: #f3f4f6; color: #6b7280; }
-    .toast { padding: 10px 14px; border-radius: 12px; background: #eef6f0; border: 1px solid #b7dfc4; font-weight: 600; display: none; }
-    .toast.show { display: block; }
-    .toast.err { background: var(--red-bg); border-color: #fca5a5; color: var(--red); }
-    code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.82rem; }
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#04070a">
+<title>StillHere · 我还在 — 独居者链上守护代理</title>
+<meta name="description" content="StillHere 是一个跑在 Celo 上的自主守护代理：每天一次心跳，一旦停止，代理会按你预设的方式把资产送到家人手里，并在链上留下可验证的痕迹。">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="styles.css">
 </head>
 <body>
-  <header>
+
+<canvas id="field" aria-hidden="true"></canvas>
+<div class="aurora" aria-hidden="true"></div>
+
+<div class="shell">
+
+  <!-- ================= 顶栏 ================= -->
+  <header class="topbar">
     <div class="brand">
-      <img src="icon.svg" alt="StillHere" width="38" height="38">
-      <div>
-        <h1>StillHere · 我还在</h1>
-        <div class="sub">Solo-living safety check-in &amp; Celo autonomous emergency guardian</div>
+      <div class="brand-mark" aria-hidden="true">
+        <svg width="34" height="34" viewBox="0 0 34 34" fill="none">
+          <circle cx="17" cy="17" r="15" stroke="#2ee68a" stroke-width="1.5" opacity=".35"/>
+          <path d="M8 17h4l2.5-6 4 12 2.5-6h5" stroke="#2ee68a" stroke-width="2.2"
+                stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+      <div class="brand-text">
+        <b>StillHere · 我还在</b>
+        <span>独居者链上守护代理 · Celo</span>
       </div>
     </div>
-    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
-      <span id="modePill" class="pill">Loading…</span>
-      <span id="attrPill" class="pill">ERC-8021</span>
-    </div>
+
+    <div class="topbar-spacer"></div>
+
+    <nav class="nav" role="tablist" aria-label="页面导航">
+      <button role="tab" data-page="guardian" aria-selected="true">守护台</button>
+      <button role="tab" data-page="timeline" aria-selected="false">时间线</button>
+      <button role="tab" data-page="family" aria-selected="false">家属视角</button>
+      <button role="tab" data-page="scenes" aria-selected="false">适用场景</button>
+    </nav>
+
+    <span id="modeChip" class="chip plain">连接中…</span>
+    <span id="attrChip" class="chip ok plain" title="每一笔计分交易都带 ERC-8021 归因标签">ERC-8021</span>
   </header>
 
   <main>
-    <div id="toast" class="toast" role="status"></div>
 
-    <section class="tracks" aria-label="Integrated Celo Tracks">
-      <div class="track"><b>1. Self Agent ID + x402</b><span>Human-backed agent signature &amp; upfront paid dispatch</span></div>
-      <div class="track"><b>2. Altana Smart Wallet</b><span>Self-custody session caps &amp; 1-click instant revoke</span></div>
-      <div class="track"><b>3. Textile FX Corridors</b><span>USD₮ → wARS / wBRL / cNGN / IDRX / wMXN / wCOP</span></div>
-      <div class="track"><b>4. Agent Vault</b><span>Passwordless blind Web2 cleanup &amp; billing pause</span></div>
-    </section>
+    <!-- ================= 页 1：守护台 ================= -->
+    <section id="page-guardian" class="page active" role="tabpanel" aria-label="守护台">
 
-    <div class="grid">
-      <section class="card checkin-box">
-        <div style="display:flex;justify-content:space-between;align-items:center;width:100%;gap:8px;flex-wrap:wrap">
-          <h2 id="planTitle" style="margin:0">No active guardian plan yet</h2>
-          <span id="statusPill" class="pill">IDLE</span>
+      <div class="grid-2">
+
+        <!-- 心跳主控 -->
+        <div class="card-wrap">
+          <section class="card">
+            <h2><span class="dot"></span><span id="planTitle">还没有守护计划</span></h2>
+
+            <div class="pulse-stage">
+              <div class="ring-wrap" id="ringWrap">
+                <svg viewBox="0 0 200 200" aria-hidden="true">
+                  <circle class="ring-track" cx="100" cy="100" r="88" fill="none" stroke-width="7"/>
+                  <circle class="ring-progress" id="ringProgress" cx="100" cy="100" r="88"
+                          fill="none" stroke-width="7"
+                          stroke-dasharray="552.9" stroke-dashoffset="0"/>
+                </svg>
+                <div class="pulse-core">
+                  <div>
+                    <div class="countdown" id="countdown">--:--</div>
+                    <div class="countdown-label" id="countdownLabel">等待计划</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <p class="family-sub" id="planSummary" style="text-align:center;margin-top:-6px">
+              在右侧创建一份守护计划，然后每天点一次绿色按钮。
+            </p>
+
+            <div style="display:grid;place-items:center">
+              <button id="checkinBtn" class="big-checkin" disabled>
+                我今天很好 ✓
+                <small>I'm Still Here</small>
+              </button>
+            </div>
+
+            <div class="btn-row" style="justify-content:center">
+              <button id="drillBtn" class="btn" disabled>⚡ 30 秒演练</button>
+              <button id="revokeBtn" class="btn danger" disabled>⛔ 立即撤销</button>
+              <button id="resetBtn" class="btn" disabled>🗑 删除计划</button>
+            </div>
+
+            <div id="fxBox" class="tl-body" style="display:none;margin-top:14px;padding:12px 14px;border-radius:12px;background:var(--ink-1);border:1px solid var(--line)"></div>
+          </section>
         </div>
 
-        <p class="countdown" id="countdown">--:--</p>
-        <p class="sub" id="planSummary">Create a plan on the right, then tap the green button daily — or launch a 30s judge drill.</p>
+        <!-- 状态机 + 计划表单 -->
+        <div class="card-wrap" style="display:grid;gap:18px;align-content:start">
 
-        <button id="checkinBtn" class="big-btn" disabled>我今天很好 ✓<br><span style="font-size:1rem;font-weight:600">I'm Still Here</span></button>
+          <section class="card">
+            <h2><span class="dot"></span>状态机</h2>
+            <div class="state-flow" id="stateFlow">
+              <span class="state-node" data-state="ALIVE"><span class="idx">1</span>ALIVE</span>
+              <span class="state-arrow">→</span>
+              <span class="state-node" data-state="GRACE_WARNING"><span class="idx">2</span>GRACE</span>
+              <span class="state-arrow">→</span>
+              <span class="state-node" data-state="EXECUTING"><span class="idx">3</span>EXECUTING</span>
+              <span class="state-arrow">→</span>
+              <span class="state-node" data-state="EXECUTED"><span class="idx">4</span>EXECUTED</span>
+            </div>
+            <p class="tl-body" style="margin-top:4px">
+              心跳超时 → 进入宽限期（可随时撤销）→ 宽限期耗尽 → 自动执行 7 步遗产交接。
+            </p>
+          </section>
 
-        <div class="btn-row">
-          <button id="drillBtn" class="sec" disabled>⚡ Arm 30s Escalation Drill (15s + 15s)</button>
-          <button id="previewBtn" class="sec" disabled>💱 Live Textile FX Preview</button>
-          <button id="revokeBtn" class="danger-btn" disabled>🛑 1-Click Revoke Altana Session</button>
+          <section class="card">
+            <h2><span class="dot"></span>创建守护计划</h2>
+            <form id="planForm" class="form">
+              <div class="row-2">
+                <label class="field"><span>我的名字</span>
+                  <input name="seniorName" value="林奶奶" required>
+                </label>
+                <label class="field"><span>受益人</span>
+                  <input name="beneficiaryName" value="林马特奥" required>
+                </label>
+              </div>
+              <label class="field"><span>受益人 Celo 地址</span>
+                <input name="beneficiaryAddress" value="0x1111111111111111111111111111111111111111" required>
+              </label>
+              <div class="row-2">
+                <label class="field"><span>本地稳定币通道</span>
+                  <select name="corridorToken">
+                    <option value="wARS">wARS · 阿根廷</option>
+                    <option value="wBRL">wBRL · 巴西</option>
+                    <option value="cNGN">cNGN · 尼日利亚</option>
+                    <option value="IDRX">IDRX · 印尼</option>
+                    <option value="wMXN">wMXN · 墨西哥</option>
+                    <option value="wCOP">wCOP · 哥伦比亚</option>
+                  </select>
+                </label>
+                <label class="field"><span>应急预算（USD₮）</span>
+                  <input name="emergencyBudgetUsdt" value="2.00" required>
+                </label>
+              </div>
+              <div class="row-2">
+                <label class="field"><span>心跳间隔（秒）</span>
+                  <input name="heartbeatIntervalSec" type="number" min="5" value="86400" required>
+                </label>
+                <label class="field"><span>宽限期（秒）</span>
+                  <input name="gracePeriodSec" type="number" min="5" value="3600" required>
+                </label>
+              </div>
+              <div class="row-2">
+                <label class="field"><span>Agent Vault 动作</span>
+                  <select name="agentvaultAction">
+                    <option value="read_bill">读取水电账单</option>
+                    <option value="pause_billing">暂停订阅扣费</option>
+                    <option value="post_notice">张贴照护通知</option>
+                  </select>
+                </label>
+                <label class="field"><span>Vault 门户 URL</span>
+                  <input name="agentvaultTargetUrl" value="https://portal.example.org/billing">
+                </label>
+              </div>
+              <label class="field"><span>留给家人的话</span>
+                <input name="seniorNote" value="备用钥匙在 4B 邻居家。">
+              </label>
+              <button type="submit" class="btn primary" style="justify-content:center;padding:14px">
+                创建并启动守护
+              </button>
+            </form>
+          </section>
+
         </div>
-
-        <div id="fxPreviewBox" class="sub" style="width:100%;text-align:left;background:#f7faf8;padding:10px 14px;border-radius:12px;border:1px solid var(--line);display:none"></div>
-      </section>
-
-      <section class="card">
-        <h2>Emergency Guardian Plan</h2>
-        <form id="planForm">
-          <div class="row2">
-            <label>Senior Name
-              <input name="seniorName" value="Grandma Lin" required>
-            </label>
-            <label>Beneficiary Name
-              <input name="beneficiaryName" value="Mateo Lin" required>
-            </label>
-          </div>
-          <label>Beneficiary Celo Address
-            <input name="beneficiaryAddress" value="0x1111111111111111111111111111111111111111" required>
-          </label>
-          <div class="row2">
-            <label>Corridor Local Stablecoin
-              <select name="corridorToken">
-                <option value="wARS">wARS (Argentina)</option>
-                <option value="wBRL">wBRL (Brazil)</option>
-                <option value="cNGN">cNGN (Nigeria)</option>
-                <option value="IDRX">IDRX (Indonesia)</option>
-                <option value="wMXN">wMXN (Mexico)</option>
-                <option value="wCOP">wCOP (Colombia)</option>
-              </select>
-            </label>
-            <label>Emergency Budget (USD₮)
-              <input name="emergencyBudgetUsdt" value="2.00" required>
-            </label>
-          </div>
-          <div class="row2">
-            <label>Heartbeat (sec)
-              <input name="heartbeatIntervalSec" type="number" min="5" value="86400" required>
-            </label>
-            <label>Grace Period (sec)
-              <input name="gracePeriodSec" type="number" min="5" value="3600" required>
-            </label>
-          </div>
-          <div class="row2">
-            <label>Agent Vault Action
-              <select name="agentvaultAction">
-                <option value="read_bill">Read Utility Bill</option>
-                <option value="pause_billing">Pause Subscription</option>
-                <option value="post_notice">Post Care Notice</option>
-              </select>
-            </label>
-            <label>Vault Portal URL (HTTPS)
-              <input name="agentvaultTargetUrl" value="https://portal.example.org/billing">
-            </label>
-          </div>
-          <label>Personal Note
-            <input name="seniorNote" value="Spare key with neighbor in Apt 4B.">
-          </label>
-          <button type="submit" class="sec" style="background:var(--ink);color:#fff;border-color:var(--ink)">Create Guardian Plan</button>
-        </form>
-      </section>
-    </div>
-
-    <section class="card">
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:10px">
-        <h2 style="margin:0">Real-Time 7-Step Escalation Audit Log</h2>
-        <span class="sub" id="runMeta">Waiting for escalation run…</span>
       </div>
-      <ul id="stepsList" class="steps">
-        <li class="step"><div class="step-meta">No execution steps recorded yet. Create a plan and arm a 30s drill to watch all 4 tracks execute live.</div></li>
-      </ul>
+
+      <!-- 七步流水线 -->
+      <section class="card" style="margin-top:22px">
+        <h2><span class="dot"></span>七步自动执行流水线
+          <span id="runMeta" class="chip plain" style="margin-left:auto;font-weight:600">等待触发</span>
+        </h2>
+        <div class="pipeline" id="pipeline">
+          <div class="pipe-step" data-step="0">
+            <span class="num">1</span>
+            <div><div class="name">健康问候 · x402</div><div class="track-tag">Self Agent ID</div></div>
+            <span class="badge pending">pending</span>
+          </div>
+          <div class="pipe-step" data-step="1">
+            <span class="num">2</span>
+            <div><div class="name">策略校验 · Altana</div><div class="track-tag">Altana</div></div>
+            <span class="badge pending">pending</span>
+          </div>
+          <div class="pipe-step" data-step="2">
+            <span class="num">3</span>
+            <div><div class="name">汇率询价 · Textile</div><div class="track-tag">Textile FX</div></div>
+            <span class="badge pending">pending</span>
+          </div>
+          <div class="pipe-step" data-step="3">
+            <span class="num">4</span>
+            <div><div class="name">稳定币兑换 · Textile</div><div class="track-tag">Textile FX</div></div>
+            <span class="badge pending">pending</span>
+          </div>
+          <div class="pipe-step" data-step="4">
+            <span class="num">5</span>
+            <div><div class="name">受益人打款</div><div class="track-tag">Textile FX</div></div>
+            <span class="badge pending">pending</span>
+          </div>
+          <div class="pipe-step" data-step="5">
+            <span class="num">6</span>
+            <div><div class="name">订阅清理 · Agent Vault</div><div class="track-tag">Agent Vault</div></div>
+            <span class="badge pending">pending</span>
+          </div>
+          <div class="pipe-step" data-step="6">
+            <span class="num">7</span>
+            <div><div class="name">通知照护人 · x402</div><div class="track-tag">Self Agent ID</div></div>
+            <span class="badge pending">pending</span>
+          </div>
+        </div>
+      </section>
+
     </section>
+
+    <!-- ================= 页 2：时间线 ================= -->
+    <section id="page-timeline" class="page" role="tabpanel" aria-label="时间线">
+      <section class="card">
+        <h2><span class="dot"></span>链上事件时间线</h2>
+        <p class="tl-body" style="margin-bottom:20px">
+          每一次心跳、每一次状态跃迁、每一笔转账都会在这里留下记录。带 <code style="color:var(--info)">tx</code> 的条目可直接在 Celo 浏览器打开。
+        </p>
+        <div class="timeline" id="timeline">
+          <div class="tl-item">
+            <span class="tl-dot"></span>
+            <div class="tl-time">—</div>
+            <div class="tl-title">还没有事件</div>
+            <div class="tl-body">创建计划并触发一次演练，这里会出现完整的执行链。</div>
+          </div>
+        </div>
+      </section>
+
+      <div class="stats" style="margin-top:20px">
+        <div class="stat"><div class="v" id="statSteps">0</div><div class="k">已完成步骤</div></div>
+        <div class="stat"><div class="v" id="statTx">0</div><div class="k">链上交易</div></div>
+        <div class="stat"><div class="v" id="statTagged">0</div><div class="k">带归因标签</div></div>
+        <div class="stat"><div class="v" id="statTracks">0</div><div class="k">覆盖赛道</div></div>
+      </div>
+    </section>
+
+    <!-- ================= 页 3：家属视角 ================= -->
+    <section id="page-family" class="page" role="tabpanel" aria-label="家属视角">
+      <section class="card" style="padding:0;overflow:hidden">
+        <div class="family-hero">
+          <div class="family-avatar" id="familyAvatar">👵</div>
+          <div class="family-status" id="familyStatus">一切安好</div>
+          <div class="family-sub" id="familySub">林奶奶今天已经报过平安了。</div>
+
+          <div class="benefit-card" id="benefitCard" style="display:none">
+            <div style="font-size:var(--step--1);color:var(--fg-faint);letter-spacing:.1em;text-transform:uppercase;margin-bottom:10px">
+              留给你的
+            </div>
+            <div class="benefit-amount" id="benefitAmount">—</div>
+            <div class="benefit-note" id="benefitNote"></div>
+          </div>
+
+          <div class="steps-plain">
+            <div class="step-plain">
+              <div class="n">1</div>
+              <div><b>每天一次心跳</b><p>她每天点一次「我还在」。这一步只需要两秒钟。</p></div>
+            </div>
+            <div class="step-plain">
+              <div class="n">2</div>
+              <div><b>如果她忘了</b><p>系统会先给她一小时的宽限期，期间随时可以撤销。</p></div>
+            </div>
+            <div class="step-plain">
+              <div class="n">3</div>
+              <div><b>宽限期结束</b><p>代理会自动把预留的钱换成你所在国家的货币，打到你的钱包，并把订阅清理干净。</p></div>
+            </div>
+            <div class="step-plain">
+              <div class="n">4</div>
+              <div><b>你收到通知</b><p>同时会有一条链上记录，任何人都可以验证这笔钱去了哪里。</p></div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </section>
+
+    <!-- ================= 页 4：适用场景 ================= -->
+    <section id="page-scenes" class="page" role="tabpanel" aria-label="适用场景">
+      <section class="card" style="margin-bottom:22px">
+        <h2><span class="dot"></span>不只是「身后事」</h2>
+        <p class="tl-body">
+          同一套心跳 + 自动执行引擎，可以覆盖独居生活里所有「万一我出事，这件事就没人管」的场景。
+        </p>
+      </section>
+
+      <div class="scene-grid">
+        <article class="scene reveal">
+          <div class="scene-icon">💳</div>
+          <h3>订阅与账单清理</h3>
+          <p>自动暂停视频会员、云存储、健身房扣费，避免家人在处理后事时还要跟客服扯皮。</p>
+          <span class="scene-tag">Agent Vault</span>
+        </article>
+
+        <article class="scene reveal">
+          <div class="scene-icon">🐕</div>
+          <h3>宠物托付</h3>
+          <p>心跳停止后，自动给指定的宠物托管人转账并发送照护说明，包含喂食、用药、兽医联系方式。</p>
+          <span class="scene-tag">x402 dispatch</span>
+        </article>
+
+        <article class="scene reveal">
+          <div class="scene-icon">🔐</div>
+          <h3>密码与数字遗产</h3>
+          <p>把加密后的密码箱钥匙交给受益人，链上只记录交付事实，不泄露任何明文。</p>
+          <span class="scene-tag">Agent Vault</span>
+        </article>
+
+        <article class="scene reveal">
+          <div class="scene-icon">🏥</div>
+          <h3>医疗授权与紧急联系人</h3>
+          <p>触发时自动把预授权书和紧急联系人推送到医院，缩短黄金抢救时间。</p>
+          <span class="scene-tag">x402 dispatch</span>
+        </article>
+
+        <article class="scene reveal">
+          <div class="scene-icon">🌍</div>
+          <h3>跨境汇款给家人</h3>
+          <p>把 Celo 上的 USD₮ 按实时汇率换成 wARS / wBRL / cNGN，直接打到家人本地钱包，不用经过银行。</p>
+          <span class="scene-tag">Textile FX</span>
+        </article>
+
+        <article class="scene reveal">
+          <div class="scene-icon">📜</div>
+          <h3>遗嘱执行凭证</h3>
+          <p>每一笔执行都带 ERC-8021 归因标签，形成不可篡改的链上执行凭证，可供律师或法院核验。</p>
+          <span class="scene-tag">ERC-8004 + 8021</span>
+        </article>
+      </div>
+
+      <section class="card" style="margin-top:22px">
+        <h2><span class="dot"></span>为什么是链上</h2>
+        <div class="state-flow" style="margin-top:0">
+          <span class="state-node done"><span class="idx">✓</span>不依赖任何一家公司活着</span>
+          <span class="state-node done"><span class="idx">✓</span>执行过程可被任何人验证</span>
+          <span class="state-node done"><span class="idx">✓</span>私钥始终在你手里</span>
+        </div>
+        <p class="tl-body" style="margin-top:12px">
+          传统遗嘱需要律师、公证、银行三方配合，任何一环掉链子就卡住。StillHere 把「谁在什么时候该拿到什么」写成链上可执行的规则，只要 Celo 还在出块，规则就会被执行。
+        </p>
+      </section>
+    </section>
+
   </main>
 
-  <script>
-    const $ = id => document.getElementById(id);
-    let current = null;
-    let stream = null;
-    let localCountdown = 0;
+  <footer class="foot">
+    <div>StillHere · 我还在 — 独居者链上守护代理</div>
+    <div class="foot-links">
+      <a href="https://github.com/vcspeeper-cmd/stillhere-celo-guardian" target="_blank" rel="noopener">GitHub</a>
+      <a href="https://celo.org" target="_blank" rel="noopener">Celo</a>
+      <a href="https://www.loops.house" target="_blank" rel="noopener">Agents Open for Business</a>
+    </div>
+  </footer>
 
-    function notify(msg, isErr = false) {
-      const el = $('toast');
-      el.textContent = msg;
-      el.className = 'toast show' + (isErr ? ' err' : '');
-      clearTimeout(notify._t);
-      notify._t = setTimeout(() => el.classList.remove('show'), 5000);
-    }
+</div>
 
-    function fmtMs(ms) {
-      const total = Math.max(0, Math.ceil(ms / 1000));
-      const h = Math.floor(total / 3600);
-      const m = Math.floor((total % 3600) / 60);
-      const s = total % 60;
-      const pad = n => String(n).padStart(2, '0');
-      return h > 0 ? `${pad(h)}:${pad(m)}:${pad(s)}` : `${pad(m)}:${pad(s)}`;
-    }
+<div class="toast-host" id="toastHost" aria-live="polite"></div>
 
-    function render(snap) {
-      current = snap;
-      const p = snap.plan;
-      localCountdown = snap.countdownMs;
-      $('planTitle').textContent = `${p.senior_name} → ${p.beneficiary_name} (${p.emergency_budget_usdt} USD₮ → ${p.corridor_token})`;
-      const st = $('statusPill');
-      st.textContent = p.status;
-      st.className = 'pill' + (p.status === 'GRACE_WARNING' ? ' warn' : (p.status === 'EXECUTING' || p.status === 'REVOKED' || p.status === 'FAILED') ? ' danger' : '');
-      $('countdown').textContent = (p.status === 'ALIVE' || p.status === 'GRACE_WARNING') ? fmtMs(localCountdown) : p.status;
-      $('planSummary').textContent = p.senior_note || `Beneficiary ${p.beneficiary_address}`;
-      const canAct = p.status === 'ALIVE' || p.status === 'GRACE_WARNING';
-      $('checkinBtn').disabled = !canAct;
-      $('drillBtn').disabled = !canAct;
-      $('previewBtn').disabled = false;
-      $('revokeBtn').disabled = p.status === 'REVOKED' && p.revoke_status === 'confirmed';
-
-      $('runMeta').textContent = snap.run
-        ? `Run ${snap.run.id.slice(0, 8)} · ${snap.run.status.toUpperCase()} (${snap.run.mode})`
-        : 'Plan armed · no missed check-in yet';
-
-      const list = $('stepsList');
-      if (!snap.steps || snap.steps.length === 0) {
-        list.innerHTML = '<li class="step"><div class="step-meta">Plan is healthy. Arm a 30s drill or let the heartbeat expire to trigger the 7-step cross-track pipeline.</div></li>';
-        return;
-      }
-      list.innerHTML = snap.steps.map(s => {
-        const tx = s.tx_hash ? ` · tx <code>${s.tx_hash.slice(0, 14)}…</code>${s.attribution_verified ? ' (ERC-8021 ✓)' : ''}` : '';
-        const err = s.error_message ? `<div style="color:#b91c1c;font-size:0.85rem">Error: ${s.error_message}</div>` : '';
-        const ev = s.evidence ? `<div class="step-meta"><code>${JSON.stringify(s.evidence).slice(0, 220)}</code></div>` : '';
-        return `<li class="step">
-          <div class="step-top"><span>${s.step_name} <small style="color:#4b5d52">[${s.track}]</small></span><span class="badge ${s.status}">${s.status}</span></div>
-          <div class="step-meta">Updated ${new Date(s.updated_at).toLocaleTimeString()}${tx}</div>
-          ${err}${ev}
-        </li>`;
-      }).join('');
-    }
-
-    function subscribe(planId) {
-      if (stream) stream.close();
-      stream = new EventSource(`api/plans/${planId}/events`);
-      stream.onmessage = ev => render(JSON.parse(ev.data));
-    }
-
-    async function api(path, opts = {}) {
-      const res = await fetch(path, { headers: { 'content-type': 'application/json' }, ...opts });
-      const data = res.status === 204 ? null : await res.json();
-      if (!res.ok) throw new Error(data?.error || `HTTP ${res.status}`);
-      return data;
-    }
-
-    setInterval(() => {
-      if (current && (current.plan.status === 'ALIVE' || current.plan.status === 'GRACE_WARNING')) {
-        localCountdown = Math.max(0, localCountdown - 1000);
-        $('countdown').textContent = fmtMs(localCountdown);
-      }
-    }, 1000);
-
-    $('planForm').addEventListener('submit', async ev => {
-      ev.preventDefault();
-      const fd = new FormData(ev.target);
-      const body = Object.fromEntries(fd.entries());
-      body.heartbeatIntervalSec = Number(body.heartbeatIntervalSec);
-      body.gracePeriodSec = Number(body.gracePeriodSec);
-      if (!body.agentvaultTargetUrl) delete body.agentvaultTargetUrl;
-      try {
-        const snap = await api('api/plans', { method: 'POST', body: JSON.stringify(body) });
-        render(snap);
-        subscribe(snap.plan.id);
-        notify('Guardian plan created & armed.');
-      } catch (e) { notify(e.message, true); }
-    });
-
-    $('checkinBtn').addEventListener('click', async () => {
-      if (!current) return;
-      try {
-        const snap = await api(`api/plans/${current.plan.id}/checkin`, { method: 'POST', body: JSON.stringify({ source: 'ui_button' }) });
-        render(snap);
-        notify('Check-in confirmed! Timer reset.');
-      } catch (e) { notify(e.message, true); }
-    });
-
-    $('drillBtn').addEventListener('click', async () => {
-      if (!current) return;
-      try {
-        const snap = await api(`api/plans/${current.plan.id}/drill`, { method: 'POST', body: JSON.stringify({ heartbeatIntervalSec: 15, gracePeriodSec: 15 }) });
-        render(snap);
-        notify('30s drill armed (15s heartbeat + 15s grace). Wait without checking in to watch automatic escalation.');
-      } catch (e) { notify(e.message, true); }
-    });
-
-    $('previewBtn').addEventListener('click', async () => {
-      if (!current) return;
-      try {
-        const p = current.plan;
-        const data = await api('api/corridors/preview', { method: 'POST', body: JSON.stringify({ corridorToken: p.corridor_token, emergencyBudgetUsdt: p.emergency_budget_usdt }) });
-        const box = $('fxPreviewBox');
-        box.style.display = 'block';
-        box.innerHTML = `<strong>Textile FX Live Preview:</strong> ${p.emergency_budget_usdt} USD₮ → <code>${data.quote.buyAmount ?? data.quote.reason}</code> (${p.corridor_token} atomic units, status: ${data.quote.status})`;
-      } catch (e) { notify(e.message, true); }
-    });
-
-    $('revokeBtn').addEventListener('click', async () => {
-      if (!current) return;
-      try {
-        const snap = await api(`api/plans/${current.plan.id}/revoke`, { method: 'POST', body: '{}' });
-        render(snap);
-        notify('Session revoked. No further automated transfers can run.');
-      } catch (e) { notify(e.message, true); }
-    });
-
-    (async () => {
-      try {
-        const meta = await api('api/meta');
-        $('modePill').textContent = `Mode: ${meta.mode.toUpperCase()} · Chain ${meta.chainId}`;
-        $('attrPill').textContent = `ERC-8021: ${meta.attributionCode}`;
-        const list = await api('api/plans');
-        if (list.plans.length > 0) {
-          render(list.plans[0]);
-          subscribe(list.plans[0].plan.id);
-        }
-      } catch (e) { notify(e.message, true); }
-    })();
-  </script>
+<script src="app.js" type="module"></script>
 </body>
 </html>
