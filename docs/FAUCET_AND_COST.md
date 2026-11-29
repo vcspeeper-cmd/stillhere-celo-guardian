@@ -17,13 +17,17 @@ node -e 'import("@celo/attribution-tags").then(m=>console.log(m.codeFromRepo("vc
 # celo_b99dfd6dff35
 ```
 
-本仓库已把 fallback 改成这个 slug，`/healthz` 现在返回：
+> ⚠️ **实测更正（2026-11-29）**：报名后 loops.house 实际下发的码是 **`celo_ffbd757814a2`**，
+> 与 `codeFromRepo` 推导值**不一致**。平台侧才是权威来源，已写入 `.env` 的
+> `CELO_ATTRIBUTION_CODE` 并完成主网校验（面板显示 "Tag seen on-chain"）。
+> 下面第 1 节的推导仅作为"提前预估"的参考，**不要**用它替代报名值。
+
+`/healthz` 现在返回（重启服务后）：
 
 ```json
-{ "attributionCode": "celo_b99dfd6dff35" }
+{ "attributionCode": "celo_ffbd757814a2" }
 ```
 
-报名后如果平台给出**不同的**码，把它写进 `CELO_ATTRIBUTION_CODE` 即可覆盖；
 `config.ts` 里的 `attributionIssued` 会据此判断是否允许 live 模式。
 
 ## 2. 水龙头：设计上零 gas，实际已经挂了

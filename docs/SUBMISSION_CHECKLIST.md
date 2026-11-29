@@ -7,17 +7,21 @@
 ## 1. Pre-Submission Enrollment & Mandatory 4 Gates
 
 - [ ] **Create Public GitHub Repo** (code authored after 2026-11-20) and push `/opt/stillhere-agent` (excluding `.env`, `data/`, `node_modules/`).
-- [ ] **Enroll on Loops** (`loops.house/agents-open-for-business`) to obtain:
-  - `CELO_ATTRIBUTION_CODE` (ERC-8021 tag — **cannot be retroactively credited**).
-    It is **derived from your GitHub slug**, not random: `codeFromRepo("vcspeeper-cmd/stillhere-celo-guardian")`
-    = `celo_b99dfd6dff35`, already wired in. If enrollment returns a different value, set
-    `CELO_ATTRIBUTION_CODE` to override.
-  - Register your x402 `X402_PAY_TO` address at enrollment.
+- [x] **Enroll on Loops** (`loops.house/agents-open-for-business`) — ✅ 2026-11-29 完成
+      （账号 `vcspeeper`，邮箱 OTP 登录；Step1 资料 + Step2 报名已提交）。
+  - `CELO_ATTRIBUTION_CODE` = **`celo_ffbd757814a2`**（平台下发值，已写入 `.env` 并完成链上校验）。
+    ⚠️ 与 `codeFromRepo("vcspeeper-cmd/stillhere-celo-guardian")` = `celo_b99dfd6dff35` **不一致**，
+    以平台下发值为准（面板显示 "Tag seen on-chain"）。
+  - Agent wallet on file: `0x39F27EAd0C8CA18A320bA11eD1dCAA8a651E7c9b`（= x402 PayTo 用的同一地址）。
+- [x] **ERC-8004 主网注册** — ✅ 2026-11-29
+  - tx `0xb2f317d61d89c51f7cbf94b6adb81da238da6a71d4c43a1d66650ca5076fb835`
+  - agentId **10178**，`agentUri` = `https://shuiyun.us.ci/stillhere/.well-known/agent-registration.json`
+  - 链上归因码校验通过；loops 面板显示 "ERC-8004 identity registered"。
 - [ ] **Claim Hackathon Faucets** (open until Dec 7) — ⚠️ measured 2026-11-29: the faucetdrops
-  relayer holds only 0.0177 CELO while each claim is estimated at 30M gas (~6.08 CELO), so **every
-  claim endpoint returns HTTP 500**. The CELO pool still holds 63.589 CELO; the USD₮ pool is down to
-  0.0052. Report the relayer bug in the hackathon Discord/Telegram, then run:
-  `FAUCET_WALLET_FILE=/root/.stillhere-wallet.json npx tsx scripts/claim-faucet.ts`
+      relayer holds only 0.0177 CELO while each claim is estimated at 30M gas (~6.08 CELO), so **every
+      claim endpoint returns HTTP 500**. The CELO pool still holds 63.589 CELO; the USD₮ pool is down to
+      0.0052. Report the relayer bug in the hackathon Discord/Telegram, then run:
+      `FAUCET_WALLET_FILE=/root/.stillhere-wallet.json npx tsx scripts/claim-faucet.ts`
   - CELO (0.25/claim): `app.faucetdrops.io/faucet/celo-agentic-hackathons-celo-3585` · code `PM2M4C`
   - USD₮ (0.10/claim): `app.faucetdrops.io/faucet/celo-agentic-hackathons-usdt-c654` · code `QXO4ND`
   - Full measurements + the $0.02 self-funded fallback: [`FAUCET_AND_COST.md`](FAUCET_AND_COST.md)
@@ -34,6 +38,7 @@
 ## 2. Configure 4-Track Live Credentials (`.env`)
 
 Copy `.env.example` → `.env` and populate:
+
 - [ ] **Core**: `STILLHERE_MODE=live`, `PUBLIC_BASE_URL=https://...`, `STILLHERE_OPERATOR_TOKEN` (24+ chars), `CELO_ATTRIBUTION_CODE`, `ERC8004_AGENT_ID`.
 - [ ] **Track 1 (Self Agent ID + x402)**:
   - Register agent identity with Self (`SELF_NETWORK=mainnet`, `SELF_AUTH_MODE=verify`, `SELF_SYBIL_LIMIT=1`)
