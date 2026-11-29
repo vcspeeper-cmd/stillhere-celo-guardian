@@ -2,8 +2,7 @@ import { AsyncLocalStorage } from "node:async_hooks";
 import { createHmac } from "node:crypto";
 import type { Express, Request, Response, NextFunction } from "express";
 import express from "express";
-import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { join } from "node:path";
 import { z } from "zod";
 import {
   CHAIN_ID,
@@ -28,8 +27,7 @@ import { sellerGate } from "./integrations/x402.js";
 import type { Orchestrator } from "./orchestrator.js";
 import type { FacilitatorClient } from "@x402/core/server";
 
-const __dirname = dirname(fileURLToPath(import.meta.url));
-const PUBLIC_DIR = join(__dirname, "..", "public");
+const PUBLIC_DIR = process.env.STILLHERE_PUBLIC_DIR ?? join(process.cwd(), "public");
 
 const corridorEnum = z.enum(["wBRL", "wARS", "cNGN", "IDRX", "wMXN", "wCOP"]);
 const vaultActionEnum = z.enum(["pause_billing", "post_notice", "read_bill"]);

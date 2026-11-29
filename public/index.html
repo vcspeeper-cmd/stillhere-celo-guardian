@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>StillHere — Solo-Living Safety Guardian on Celo</title>
-  <link rel="icon" href="/icon.svg" type="image/svg+xml">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
   <style>
     :root {
       --bg: #f6f8f4;
@@ -111,7 +111,7 @@
 <body>
   <header>
     <div class="brand">
-      <img src="/icon.svg" alt="StillHere" width="38" height="38">
+      <img src="icon.svg" alt="StillHere" width="38" height="38">
       <div>
         <h1>StillHere · 我还在</h1>
         <div class="sub">Solo-living safety check-in &amp; Celo autonomous emergency guardian</div>
@@ -284,7 +284,7 @@
 
     function subscribe(planId) {
       if (stream) stream.close();
-      stream = new EventSource(`/api/plans/${planId}/events`);
+      stream = new EventSource(`api/plans/${planId}/events`);
       stream.onmessage = ev => render(JSON.parse(ev.data));
     }
 
@@ -310,7 +310,7 @@
       body.gracePeriodSec = Number(body.gracePeriodSec);
       if (!body.agentvaultTargetUrl) delete body.agentvaultTargetUrl;
       try {
-        const snap = await api('/api/plans', { method: 'POST', body: JSON.stringify(body) });
+        const snap = await api('api/plans', { method: 'POST', body: JSON.stringify(body) });
         render(snap);
         subscribe(snap.plan.id);
         notify('Guardian plan created & armed.');
@@ -320,7 +320,7 @@
     $('checkinBtn').addEventListener('click', async () => {
       if (!current) return;
       try {
-        const snap = await api(`/api/plans/${current.plan.id}/checkin`, { method: 'POST', body: JSON.stringify({ source: 'ui_button' }) });
+        const snap = await api(`api/plans/${current.plan.id}/checkin`, { method: 'POST', body: JSON.stringify({ source: 'ui_button' }) });
         render(snap);
         notify('Check-in confirmed! Timer reset.');
       } catch (e) { notify(e.message, true); }
@@ -329,7 +329,7 @@
     $('drillBtn').addEventListener('click', async () => {
       if (!current) return;
       try {
-        const snap = await api(`/api/plans/${current.plan.id}/drill`, { method: 'POST', body: JSON.stringify({ heartbeatIntervalSec: 15, gracePeriodSec: 15 }) });
+        const snap = await api(`api/plans/${current.plan.id}/drill`, { method: 'POST', body: JSON.stringify({ heartbeatIntervalSec: 15, gracePeriodSec: 15 }) });
         render(snap);
         notify('30s drill armed (15s heartbeat + 15s grace). Wait without checking in to watch automatic escalation.');
       } catch (e) { notify(e.message, true); }
@@ -339,7 +339,7 @@
       if (!current) return;
       try {
         const p = current.plan;
-        const data = await api('/api/corridors/preview', { method: 'POST', body: JSON.stringify({ corridorToken: p.corridor_token, emergencyBudgetUsdt: p.emergency_budget_usdt }) });
+        const data = await api('api/corridors/preview', { method: 'POST', body: JSON.stringify({ corridorToken: p.corridor_token, emergencyBudgetUsdt: p.emergency_budget_usdt }) });
         const box = $('fxPreviewBox');
         box.style.display = 'block';
         box.innerHTML = `<strong>Textile FX Live Preview:</strong> ${p.emergency_budget_usdt} USD₮ → <code>${data.quote.buyAmount ?? data.quote.reason}</code> (${p.corridor_token} atomic units, status: ${data.quote.status})`;
@@ -349,7 +349,7 @@
     $('revokeBtn').addEventListener('click', async () => {
       if (!current) return;
       try {
-        const snap = await api(`/api/plans/${current.plan.id}/revoke`, { method: 'POST', body: '{}' });
+        const snap = await api(`api/plans/${current.plan.id}/revoke`, { method: 'POST', body: '{}' });
         render(snap);
         notify('Session revoked. No further automated transfers can run.');
       } catch (e) { notify(e.message, true); }
@@ -357,10 +357,10 @@
 
     (async () => {
       try {
-        const meta = await api('/api/meta');
+        const meta = await api('api/meta');
         $('modePill').textContent = `Mode: ${meta.mode.toUpperCase()} · Chain ${meta.chainId}`;
         $('attrPill').textContent = `ERC-8021: ${meta.attributionCode}`;
-        const list = await api('/api/plans');
+        const list = await api('api/plans');
         if (list.plans.length > 0) {
           render(list.plans[0]);
           subscribe(list.plans[0].plan.id);

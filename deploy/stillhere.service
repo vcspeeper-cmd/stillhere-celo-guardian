@@ -1,0 +1,24 @@
+[Unit]
+Description=StillHere — Celo solo-living safety guardian agent
+Documentation=https://github.com/vcspeeper-cmd/stillhere-celo-guardian
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/stillhere-agent
+EnvironmentFile=/opt/stillhere-agent/.env
+ExecStart=/usr/bin/node dist/src/server.js
+Restart=always
+RestartSec=3
+LimitNOFILE=8192
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/opt/stillhere-agent/data
+MemoryMax=768M
+TasksMax=256
+
+[Install]
+WantedBy=multi-user.target

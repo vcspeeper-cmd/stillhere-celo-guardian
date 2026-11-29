@@ -16,6 +16,16 @@ Inspired by China's viral *"Are You Dead?" (死了么)* solo-living safety check
 | 6 | **Agent Vault** | `@agentvault/playwright` | Signs into the senior's configured utility/subscription portal via blind token proxy (zero raw passwords exposed) to read bill / pause billing / post notice |
 | 7 | **Self Agent ID + x402** | `@selfxyz/agent-sdk` + `@x402/express` (`before-handler` settle) | Pays `0.02 USD` upfront via x402 v2 and dispatches HMAC-signed caregiver alert only after confirmed settlement |
 
+## Live Demo
+
+Public HTTPS instance (dry-run, zero on-chain transactions): **https://shuiyun.us.ci/stillhere/**
+
+- Health: `GET /stillhere/healthz`
+- ERC-8004 registration metadata: `GET /stillhere/.well-known/agent-registration.json`
+- 30-second judge drill: create a plan in the UI, click **⚡ Arm 30s Escalation Drill**, and watch all 7 steps stream over SSE.
+
+Deployment (systemd + nginx) is documented in [`docs/DEPLOY.md`](docs/DEPLOY.md).
+
 ## Quick Start (Zero-Cost Dry-Run)
 
 Requirements: **Node.js 24** (`node:sqlite` built-in).
@@ -44,4 +54,5 @@ Open `http://127.0.0.1:3402`, create a guardian plan, tap **我今天很好 ✓*
 
 - `docs/ARCHITECTURE.md` — System design & data flows
 - `docs/SPEC.md` — Verified Celo mainnet contracts, SDK signatures & protocol traps
+- `docs/DEPLOY.md` — Self-hosted systemd + nginx HTTPS runbook (incl. the proxy-prefix trap)
 - `docs/SUBMISSION_CHECKLIST.md` — Step-by-step live mainnet go-live & hackathon submission runbook

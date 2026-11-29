@@ -1,5 +1,6 @@
 import "dotenv/config";
 import type { AddressInfo } from "node:net";
+import express from "express";
 import { createApp } from "./app.js";
 import { configFrom } from "./config.js";
 import { Store } from "./db.js";
@@ -24,7 +25,9 @@ export function startServer(env: NodeJS.ProcessEnv = process.env) {
   const orchestrator = new Orchestrator(config, store, events, {
     endpointUrl: (path) => `${baseUrl()}${path}`,
   });
-  const app = createApp({ config, store, events, orchestrator, baseUrl });
+  const inner = createApp({ config, store, events, orchestrator, baseUrl });
+  // Mount under the public path prefix so Self signatures (canonical pathname) verify behind a reverse proxy.
+  const app = config.basePath ? express().use(config.basePath, inner) : inner;
 
   return new Promise<{
     close: () => Promise<void>;
