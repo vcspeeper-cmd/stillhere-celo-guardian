@@ -6,7 +6,7 @@
 
 ## 1. Pre-Submission Enrollment & Mandatory 4 Gates
 
-- [ ] **Create Public GitHub Repo** (code authored after 2026-11-20) and push `/opt/stillhere-agent` (excluding `.env`, `data/`, `node_modules/`).
+- [x] **Create Public GitHub Repo** (code authored after 2026-11-20) and push `/opt/stillhere-agent` (excluding `.env`, `data/`, `node_modules/`).
 - [x] **Enroll on Loops** (`loops.house/agents-open-for-business`) — ✅ 2026-11-29 完成
       （账号 `vcspeeper`，邮箱 OTP 登录；Step1 资料 + Step2 报名已提交）。
   - `CELO_ATTRIBUTION_CODE` = **`celo_ffbd757814a2`**（平台下发值，已写入 `.env` 并完成链上校验）。
@@ -25,8 +25,8 @@
   - CELO (0.25/claim): `app.faucetdrops.io/faucet/celo-agentic-hackathons-celo-3585` · code `PM2M4C`
   - USD₮ (0.10/claim): `app.faucetdrops.io/faucet/celo-agentic-hackathons-usdt-c654` · code `QXO4ND`
   - Full measurements + the $0.02 self-funded fallback: [`FAUCET_AND_COST.md`](FAUCET_AND_COST.md)
-- [ ] **Deploy HTTPS Public Endpoint** (`PUBLIC_BASE_URL=https://...`) so `GET /.well-known/agent-registration.json` is publicly reachable.
-- [ ] **Register on ERC-8004 Mainnet** (`0x8004A169FB4a3325136EB29fA0ceB6D2e539a432`):
+- [x] **Deploy HTTPS Public Endpoint** (`PUBLIC_BASE_URL=https://...`) so `GET /.well-known/agent-registration.json` is publicly reachable.
+- [x] **Register on ERC-8004 Mainnet** (`0x8004A169FB4a3325136EB29fA0ceB6D2e539a432`):
   ```bash
   # Dry-run calldata inspection first:
   npm run register:erc8004
@@ -68,3 +68,21 @@ Copy `.env.example` → `.env` and populate:
 - [ ] Invite another hackathon team's ERC-8004 agent to call `POST /api/x402/wellness-ping` (real independent usage counts 15% of score; self-dealing = 0).
 
 > Full hash table, gas figures and decoded suffixes: [`EVIDENCE.md`](EVIDENCE.md).
+
+## 0. Loops submission state (verified 2026-11-29 07:28 UTC)
+
+- Submission exists: `playground/submit` shows **Edit submission**, `playground/preview` renders the full project.
+- STEP 1 logo + name + tagline + description: saved.
+- STEP 2 screenshots **4 / 4**, repo / live URL / video / agent wallet / payout wallet /
+  ERC-8004 agentId 10178 / attribution tag `celo_ffbd757814a2` / named user: saved.
+- TEAM: 1 member (solo) - fine.
+- REVIEW: **all four track toggles `aria-pressed="true"`** (Textile FX, Agent Vault, Self Agent ID, Altana).
+- ON-CHAIN CHECKS panel: Tag seen on-chain · First tagged transaction · ERC-8004 identity registered.
+
+### Remaining gap before Dec 7
+
+| Gap | Impact | Owner |
+|---|---|---|
+| **PUBLIC X POST** field holds a GitHub URL, not an X post | Event rules: "Required for the Agent Vault and Self Agent ID tracks: a post from a team member ... tagging @selfxyz and @Celo". Missing it means **not scored in those two tracks** ($1,000 + $1,000 pools). | needs a real X account |
+| Altana product review | Done: issue #1, link now in the Altana track field (5,000 XP per review, up to 10) | done 2026-11-29 |
+| AskBots review round 2 (Dec 4) | Organiser-side, posted as a GitHub issue on this repo. Repo is public and resolves. | nothing to do |
