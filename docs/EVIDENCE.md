@@ -154,3 +154,32 @@ npx tsx scripts/rfq_raw.ts           # raw /rfq/request response, incl. error bo
 
 Plus 6.8 CELO converted into 0.074459 USDT (still owned by the beneficiary wallet).
 No new money was deposited at any point.
+
+## 8. Textile FX — mainnet corridor reached the funds gate (2026-11-29)
+
+The `CELO ↔ USDT` corridor is live on Celo mainnet with real maker depth
+(`availableSellAmount ≈ 266,310 CELO`). Everything up to settlement was executed
+against production:
+
+| Step | Result |
+|---|---|
+| `POST /v2/rfq/preview` CELO→USDT, 0.7 CELO | `200`, `buyAmount 40270`, rate 0.05754 USD₮/CELO |
+| `POST /v2/rfq/request` with `TakerControl` signature | `200 quoted`, `rfqId rfq_xYlllm8I8gAJudz2`, maker `0x25a5c1ae…ab52`, reactor `0xa9AA0a64…35b3`, `buyAmount 100642` for 1.75 CELO |
+| `CELO.approve(reactor, 1.75e18)` | on-chain, tx `0x96faa30dbe95460fd059dd2f9ed95e4452acf5d729b0cafdbfdf20bfc6378bd6` |
+| `executeBatch` fill | **reverted `TRANSFER_FROM_FAILED`** |
+
+**Root cause of the revert (diagnosed, not guessed):** Celo deducts
+`gasLimit × maxFeePerGas` from the sender *before* execution. With `gasLimit
+400,000` at the 200 gwei base fee that is 0.081 CELO, leaving 1.712 CELO of a
+1.793 CELO balance — less than the 1.74 CELO the reactor then tries to pull, so
+`SafeTransferFrom` fails. `eth_call` at the same block succeeds precisely because
+it does not reserve gas.
+
+**Remaining gap:** RFQ floor is 1.737015806844 CELO (≈ $0.0999 notional, it tracks
+the CELO price) and a fill needs ≈ 0.041 CELO of reserved gas, so ≈ 1.779 CELO is
+required. The wallet holds 1.7596 CELO. **Shortfall ≈ 0.025 CELO ≈ $0.0014.**
+`scripts/textile_celo_watch.mjs` polls the floor and will fire the fill
+automatically the moment the balance clears it.
+
+See `docs/FAUCETS.md` for every free-funds endpoint that was probed, including the
+USA₮ mainnet faucet that removes this gap entirely (one passport scan, $10).
