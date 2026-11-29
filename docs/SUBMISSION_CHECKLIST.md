@@ -99,8 +99,8 @@ counts, and credits the 5,000 XP to that Keystore address.
 | **What the intent actually sends: 2 controller calls** | **19.1504 CELO** |
 | `quoteGrantSession` reports as `needed` | 9.5752 CELO ← **under-reports 2×** |
 | `quoteGrantSession` reports `sufficient` | **true** ← wrong; `complete: false` is the honest field |
-| Our CELO after bridging + swapping everything | 10.16 CELO (8.38 after the Textile fill) |
-| **Shortfall** | **≈ 8.8 CELO ≈ $0.51** |
+| Our CELO after bridging + swapping everything | 10.40 → **8.38 CELO** after the 1.739 CELO Textile fill |
+| **Shortfall** | **≈ 10.9 CELO ≈ $0.63** (19.15 + ~0.1 relay − 8.38) |
 
 The relay's own words, on a wallet holding 9.7 CELO:
 
