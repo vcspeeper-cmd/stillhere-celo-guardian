@@ -5,7 +5,7 @@ import type { SerializedSession, Session, SessionPermissions } from '@altananetw
 import { createPublicClient, http, isAddressEqual, zeroAddress } from 'viem';
 import type { Address, Hex } from 'viem';
 import { z } from 'zod';
-import { attributionCode, budgetAtomic, CHAIN_ID, CONTRACTS, corridors, evmAddress, hexData, positiveAtomic, required, txHash, USDT } from '../config.js';
+import { ACTIVE_CHAIN_ID, ACTIVE_NETWORK_NAME, attributionCode, budgetAtomic, CHAIN_ID, CONTRACTS, corridors, evmAddress, hexData, positiveAtomic, required, txHash, USDT } from '../config.js';
 import type { Config, Corridor } from '../config.js';
 import type { Evidence, Plan } from '../db.js';
 import { appendAttributionSuffix, verifyAttribution } from './attribution.js';
@@ -72,7 +72,7 @@ export async function executeSessionCall(config: Config, reader: ChainReader, se
   // SDK 1.2.0 concatenates an existing suffix rather than merging it; this client submits our exact pretagged call.
   const data = appendAttributionSuffix(call.data, altanaCodes(config));
   report({ to: call.to, calldata: data });
-  const result = await altanaClient(config, true).execute({ session, chainId: CHAIN_ID, calls: { ...call, data }, feeToken: zeroAddress });
+  const result = await altanaClient(config, true, ACTIVE_NETWORK_NAME === 'sepolia' ? 'testnet' : 'mainnet').execute({ session, chainId: ACTIVE_CHAIN_ID, calls: { ...call, data }, feeToken: zeroAddress });
   report({ callsId: result.callsId, relayStatus: result.status }, result.transactionHash);
   if (result.status !== 'CONFIRMED' || !result.transactionHash) throw new Error(`Altana execute ${result.status} (${result.callsId}); reconcile before any manual retry`);
   const receipt = await reader.waitForTransactionReceipt({ hash: result.transactionHash, timeout: 30_000, checkReplacement: false });
