@@ -66,7 +66,7 @@ const granted = await client.grantSession({
   sessionSigner: signerFromPrivateKey(sessionKey),
   expiry,
   permissions,
-  feeToken: USDT,
+  // 手续费用原生 CELO 付：钱包里没有 USD₮ 时 feeToken=USDT 会在 relay 侧失败。
 });
 console.log('[grantSession]', granted.status, granted.transactionHash);
 if (granted.transactionHash) {

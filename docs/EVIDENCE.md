@@ -183,3 +183,51 @@ automatically the moment the balance clears it.
 
 See `docs/FAUCETS.md` for every free-funds endpoint that was probed, including the
 USA₮ mainnet faucet that removes this gap entirely (one passport scan, $10).
+
+---
+
+## 9. Textile FX — first mainnet fill, tagged, 2026-11-29 08:17 UTC
+
+The gap in §8 closed when we bridged our own USD₮ from Solana (0.274168 USD₮ →
+3.673 CELO via Layerswap/LiFi) and swapped the Celo USD₮ to CELO (0.285446 USD₮ →
+4.953 CELO via LiFi/Sushiswap). `textile_celo_watch.mjs` then cleared the RFQ floor
+on its next poll and fired by itself.
+
+| Field | Value |
+|---|---|
+| tx | `0x5dca0a51e7aab7e3ae13d7dfd590ccf89d5d31b18a7ccab0f97e7aa46464e026` |
+| block | 84,039,487 · gas 198,889 · status success |
+| from → to | agent wallet → Textile `LimitOrderReactor` `0xa9AA0a64769cBed4d3B1Ceb4Df01CdE915C235b3` |
+| input | 1,031 bytes |
+| **ERC-8021** | `{"codes":["celo_ffbd757814a2"],"schemaId":0}` — verified with `verifyTx()` |
+| RFQ | `rfq_tSTacx6eQMpxoPsm`, submitted 200 |
+| result | 0.09993 USD₮ received, 1.739 CELO sold |
+
+This is the first **scored** transaction on the Stablecoin Corridors track: signed by
+our agent wallet, sent from it, and carrying the attribution suffix in its own
+calldata (not a relayer's).
+
+Funding trail, all ours, no purchases:
+
+```
+Solana USDT 0.274168  --Layerswap-->  3.673 CELO     (fee $0.063)
+Celo   USDT 0.285446  --LiFi/Sushi--> 4.953 CELO     (fee $0.0007)
+CELO on hand           1.7729
+                      ─────────────
+                       10.399 CELO  → 1.739 spent on the fill, 8.38 left
+```
+
+### Altana mainnet registration: blocked at 2× the quoted fee
+
+`quoteGrantSession` reported `needed: 9.5752 CELO` with `sufficient: true` for a
+wallet holding 9.7 CELO. The relay then rejected it:
+
+> simulating 2 calls to `0x47bA5fc2…`, sending **19.150404491361774814 CELO**
+
+Two controller calls each carry `registrationValueFor(fee)`, so the real requirement
+is 2 × (8.7047 × 1.10) = 19.15 CELO ≈ $1.10. The structured `needed` field
+under-reports by exactly 2×; only the prose `reason` and `complete: false` are honest.
+Filed as finding 1 in `docs/altana-product-review.md` (issue #1) with the live error text.
+
+Wallet `0x73f2a90C…6d63` is created (counterfactual, nonce 0) and holds 0.046 CELO.
+`scripts/altana-mainnet-grant.mjs` is ready; it needs **19.15 CELO + relay fee**.

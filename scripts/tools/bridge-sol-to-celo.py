@@ -21,7 +21,7 @@ SOL_CHAIN = "1151111081099710"
 CELO_CHAIN = "42220"
 USDT_SOL = "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB"
 CELO_TOKEN = "0x471EcE3750Da237f93B8E339c536989b8978a438"  # Celo native asset (ERC20 包装)
-FROM_AMOUNT = 500000  # 0.50 USDT (6 decimals)
+FROM_AMOUNT = int(__import__("os").environ.get("BRIDGE_AMOUNT", "500000"))  # USDT 6 decimals, override with BRIDGE_AMOUNT
 SLIPPAGE = "0.02"
 RPC_LIST = [
     "https://api.mainnet-beta.solana.com",

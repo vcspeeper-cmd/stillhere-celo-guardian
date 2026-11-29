@@ -87,34 +87,40 @@ Copy `.env.example` → `.env` and populate:
 | Altana product review | Done: issue #1, link now in the Altana track field (5,000 XP per review, up to 10) | done 2026-11-29 |
 | AskBots review round 2 (Dec 4) | Organiser-side, posted as a GitHub issue on this repo. Repo is public and resolves. | nothing to do |
 
-## Altana review XP — exact blocker (measured 2026-11-29 07:55 UTC)
+## Altana review XP — exact blocker (re-measured 2026-11-29 08:18 UTC)
 
 The event requires an Altana wallet **registered on the Celo mainnet KeyStore** before a review
-counts, and credits the 5,000 XP to that Keystore address. Measured cost and position:
+counts, and credits the 5,000 XP to that Keystore address.
 
 | Item | Value |
 |---|---|
-| `KeyStoreController.getRegistrationFeeInWei()` (Celo) | **8.6926 CELO** ($0.50 at CELO ≈ $0.0577) |
-| What the SDK actually sends (`fee × 110%`, excess refunded) | 9.5619 CELO |
-| Our CELO, all 765 known addresses summed | **1.7729 CELO** |
-| Our USD₮ on Celo | 0.2854 (Ubeswap: → 4.5369 CELO) |
-| Position after swapping everything | ≈ 6.31 CELO |
-| **Shortfall** | **≈ 2.4–3.2 CELO ≈ $0.14–0.19** |
+| `getRegistrationFeeInWei()` (one registration) | 8.7047 CELO |
+| `registrationValueFor(fee)` = fee × 110% | 9.5752 CELO |
+| **What the intent actually sends: 2 controller calls** | **19.1504 CELO** |
+| `quoteGrantSession` reports as `needed` | 9.5752 CELO ← **under-reports 2×** |
+| `quoteGrantSession` reports `sufficient` | **true** ← wrong; `complete: false` is the honest field |
+| Our CELO after bridging + swapping everything | 10.16 CELO (8.38 after the Textile fill) |
+| **Shortfall** | **≈ 8.8 CELO ≈ $0.51** |
 
-Why the shortfall cannot be closed for free right now:
+The relay's own words, on a wallet holding 9.7 CELO:
 
-- The event's own CELO faucet (`celo-agentic-hackathons-celo-3585`) holds 63.589 CELO but returns
-  `claim_amount: "0"` — the drip is disabled. Its USD₮ sibling holds 0.0052 USD₮, also `claim_amount: "0"`.
-  Even at the advertised 0.25 CELO/claim, one registration would take 35 claims.
+> simulating 2 calls to 0x47bA5fc2A5b0CcB24BA3fAC9D4B59400eE9fd1D6, sending
+> 19.150404491361774814 CELO; the wallet cannot pay for it
+
+Why the shortfall cannot be closed for free:
+
+- The event's CELO faucet holds 63.589 CELO but returns `claim_amount: "0"` — disabled.
+  Its USD₮ sibling holds 0.0052 USD₮, also `claim_amount: "0"`.
 - `faucet.celo.org` is Sepolia-only; there is no mainnet CELO faucet.
 - AskBots `GET /projects?status=open` returns `{"projects":[]}` — no review income available.
+- The 0.11 USD₮ escrowed in our own AskBots project is not withdrawable.
 
-Ready to run the moment ~9.6 CELO lands at `0x73f2a90C2b4Dc98C0C0c5a3Ad1F847FE6Fc06d63`:
+Ready to run the moment 19.2 CELO lands at `0x73f2a90C2b4Dc98C0C0c5a3Ad1F847FE6Fc06d63`:
 
 ```bash
 node scripts/altana-mainnet-grant.mjs              # quote only, prints shortfallCelo
 node scripts/altana-mainnet-grant.mjs --broadcast  # register + grant session, writes tx hash
 ```
 
-`celo-faucet-watch.timer` polls both faucets every 10 min (`/var/log/celo-faucet-watch.log`) and
-flags `LIVE` the moment `claim_amount > 0`.
+Note: `--broadcast` needs 2× the number the script prints, because the script's own
+`shortfallCelo` is derived from the same under-reporting quote. Use `2 × sdkWillSendCelo`.
