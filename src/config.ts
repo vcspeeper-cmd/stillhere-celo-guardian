@@ -319,25 +319,35 @@ export function configFrom(input: NodeJS.ProcessEnv = process.env) {
     }
   }
   if (e.STILLHERE_MODE === "live") {
-    if (
-      e.SELF_AUTH_MODE !== "verify" ||
-      e.SELF_NETWORK !== "mainnet" ||
-      e.SELF_SYBIL_LIMIT !== 1
-    ) {
-      throw new Error(
-        "Live requires Self mainnet, verification enabled and SELF_SYBIL_LIMIT=1"
+    // 主网 live 必须满足完整生产配置；Sepolia live 仅用于零成本演练，只校验 x402 凭据。
+    if (ACTIVE_NETWORK_NAME === "mainnet") {
+      if (
+        e.SELF_AUTH_MODE !== "verify" ||
+        e.SELF_NETWORK !== "mainnet" ||
+        e.SELF_SYBIL_LIMIT !== 1
+      ) {
+        throw new Error(
+          "Live requires Self mainnet, verification enabled and SELF_SYBIL_LIMIT=1"
+        );
+      }
+      if (!attributionIssued)
+        throw new Error(
+          "Live requires the Loops-issued CELO_ATTRIBUTION_CODE, not the drill fallback"
+        );
+      required(
+        e.STILLHERE_OPERATOR_TOKEN,
+        "STILLHERE_OPERATOR_TOKEN (live plan administration)"
       );
+      if (publicBase?.protocol !== "https:")
+        throw new Error("Live requires an HTTPS PUBLIC_BASE_URL");
+    } else {
+      required(e.X402_API_KEY, "X402_API_KEY (sepolia live drill)");
+      required(
+        e.X402_SETTLER_PRIVATE_KEY,
+        "X402_SETTLER_PRIVATE_KEY (sepolia live drill)"
+      );
+      if (!e.X402_PAY_TO) throw new Error("X402_PAY_TO (sepolia live drill)");
     }
-    if (!attributionIssued)
-      throw new Error(
-        "Live requires the Loops-issued CELO_ATTRIBUTION_CODE, not the drill fallback"
-      );
-    required(
-      e.STILLHERE_OPERATOR_TOKEN,
-      "STILLHERE_OPERATOR_TOKEN (live plan administration)"
-    );
-    if (publicBase?.protocol !== "https:")
-      throw new Error("Live requires an HTTPS PUBLIC_BASE_URL");
   }
   if (!!e.CAREGIVER_WEBHOOK_URL !== !!e.CAREGIVER_WEBHOOK_TOKEN)
     throw new Error(

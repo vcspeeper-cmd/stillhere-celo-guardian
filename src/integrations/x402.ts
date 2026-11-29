@@ -14,7 +14,7 @@ import { isAddressEqual, verifyTypedData } from 'viem';
 import type { Address, Hex } from 'viem';
 import { privateKeyToAccount } from 'viem/accounts';
 import { z } from 'zod';
-import { ACTIVE_CHAIN_ID, ACTIVE_FACILITATOR, ACTIVE_NETWORK_CAIP, ACTIVE_RPC, DISPATCH_PATH, WELLNESS_PATH, activePaymentTokens, evmAddress, positiveAtomic, required, txHash } from '../config.js';
+import { ACTIVE_CHAIN_ID, ACTIVE_FACILITATOR, ACTIVE_NETWORK_CAIP, ACTIVE_NETWORK_NAME, ACTIVE_RPC, DISPATCH_PATH, WELLNESS_PATH, activePaymentTokens, evmAddress, positiveAtomic, required, txHash } from '../config.js';
 import type { Config } from '../config.js';
 import { appendAttributionSuffix, createTaggedWalletClient, publicClient, verifyAttribution } from './attribution.js';
 import type { Report } from './altana.js';
@@ -24,13 +24,13 @@ export const DRY_PAY_TO: Address = '0x000000000000000000000000000000000000dEaD';
 const WELLNESS_CENTS = '10000';
 const DISPATCH_CENTS = '20000';
 const allAssets = Object.values(activePaymentTokens);
-const amountFor = (path: string) => path === WELLNESS_PATH ? WELLNESS_CENTS : DISPATCH_CENTS;
-const assetsFor = (path: string) => path === WELLNESS_PATH ? allAssets : Object.values(activePaymentTokens);
+export const amountFor = (path: string) => path === WELLNESS_PATH ? WELLNESS_CENTS : DISPATCH_CENTS;
+export const assetsFor = (path: string) => path === WELLNESS_PATH ? allAssets : Object.values(activePaymentTokens);
 const authorization = z.object({ from: evmAddress, to: evmAddress, value: positiveAtomic,
   validAfter: z.string().regex(/^\d{1,16}$/), validBefore: z.string().regex(/^\d{1,16}$/), nonce: txHash });
 const payment = z.object({ authorization, signature: z.string().regex(/^0x[\da-f]{130}$/i).transform(s => s as Hex) });
 
-const routes = (payTo: Address, mode: Config['mode']): RoutesConfig => Object.fromEntries([WELLNESS_PATH, DISPATCH_PATH].map(path => [
+export const routes = (payTo: Address, mode: Config['mode']): RoutesConfig => Object.fromEntries([WELLNESS_PATH, DISPATCH_PATH].map(path => [
   `POST ${path}`, {
     accepts: assetsFor(path).map(token => ({ scheme: 'exact', network: ACTIVE_NETWORK_CAIP, payTo, maxTimeoutSeconds: 90,
       price: { amount: amountFor(path), asset: token.address,
@@ -78,15 +78,15 @@ function dryFacilitator(): FacilitatorClient {
   };
 }
 
-function liveFacilitator(config: Config): FacilitatorClient {
+export function liveFacilitator(config: Config): FacilitatorClient {
   const key = required(config.e.X402_API_KEY, 'X402_API_KEY');
   const hosted = new HTTPFacilitatorClient({ url: ACTIVE_FACILITATOR, timeoutMs: 20_000, createAuthHeaders: async () => {
     const h = { 'X-API-Key': key };
     return { verify: h, settle: h, supported: h };
   } });
   // Celo's hosted /supported does not advertise builder-code. Validate remotely but settle with a dedicated tagged gas signer.
-  const wallet = createTaggedWalletClient(required(config.e.X402_SETTLER_PRIVATE_KEY, 'X402_SETTLER_PRIVATE_KEY'), ACTIVE_RPC, 'mainnet', config.codes);
-  const reader = publicClient(ACTIVE_RPC);
+  const wallet = createTaggedWalletClient(required(config.e.X402_SETTLER_PRIVATE_KEY, 'X402_SETTLER_PRIVATE_KEY'), ACTIVE_RPC, ACTIVE_NETWORK_NAME === 'sepolia' ? 'testnet' : 'mainnet', config.codes);
+  const reader = publicClient(ACTIVE_RPC, ACTIVE_NETWORK_NAME === 'sepolia' ? 'testnet' : 'mainnet');
   const local = new SettlementScheme(toFacilitatorEvmSigner({ address: wallet.account.address,
     readContract: args => reader.readContract(args),
     verifyTypedData: async ({ address, signature, domain, message, primaryType }) => {
@@ -170,7 +170,7 @@ export async function payForEmergencyRequest(options: {
   }
   if (config.mode === 'live') {
     const hash = required(actualHash, 'x402 settlement transaction hash');
-    const tags = await verifyAttribution(publicClient(ACTIVE_RPC), hash, config.codes);
+    const tags = await verifyAttribution(publicClient(ACTIVE_RPC, ACTIVE_NETWORK_NAME === 'sepolia' ? 'testnet' : 'mainnet'), hash, config.codes);
     report({ attributionCodes: tags }, hash, true);
   }
   const result = z.object({ receiptId: z.string().uuid(), mode: z.enum(['dry-run', 'live']),
