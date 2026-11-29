@@ -34,6 +34,22 @@ async function request(sellAmount){
   return {status:r.status,json:j,text:t};
 }
 
+// Textile reserves the sell amount of every outstanding RFQ against the taker
+// wallet.  A stale reservation makes the next request fail with
+//   insufficient_funds { required, available, committed, reservedUntil }
+// even when available > required.  Always release before asking again.
+const CLAIM_FILE='/root/.textile-celo-claim.json';
+async function release(){
+  let c=null; try{ c=JSON.parse(fs.readFileSync(CLAIM_FILE,'utf8')); }catch{ return; }
+  if(!c?.rfqId) return;
+  try{
+    const r=await fetch(`https://api.textilecredit.com/v2/rfq/${c.rfqId}/cancel`,{method:'POST',
+      headers:{'content-type':'application/json','X-Rfq-Claim':c.claimToken},body:'{}'});
+    log('release',c.rfqId,'->',r.status);
+  }catch(e){ log('release err',e.message); }
+  try{ fs.unlinkSync(CLAIM_FILE); }catch{}
+}
+
 const MAX=Number(process.argv[2]??40);
 (async()=>{
   log('watcher start; wallet',agent.address);
@@ -59,9 +75,21 @@ const MAX=Number(process.argv[2]??40);
         const pct=have>0 ? ((want/have-1)*100) : 0;
         log(`floor=${formatUnits(floor,18)} CELO  bal=${formatUnits(bal,18)}  need=${formatUnits(need,18)}  gap=${formatUnits(need>bal?need-bal:0n,18)}  (CELO +${pct.toFixed(2)}% closes it)`);
         if(bal>=need){
-          log('AFFORDABLE -> requesting firm quote');
+          log('AFFORDABLE -> releasing any stale reservation, then requesting firm quote');
+          await release();
           const q=await request(floor);
-          if(q.status!==200){ log('quote failed',q.status,q.text.slice(0,200)); }
+          if(q.status!==200){
+            const d=q.json?.error?.details;
+            if(d?.reason==='insufficient_funds' && d?.committed){
+              // our own earlier RFQ is still holding the sell amount; wait for
+              // reservedUntil and retry straight away instead of burning a slot
+              const waitMs=Math.max(5000, Math.min(120000, Number(d.retryAfterMs||60000)));
+              log(`wallet locked by committed=${d.committed} until ${d.reservedUntil}; retry in ${waitMs}ms`);
+              await new Promise(r=>setTimeout(r,waitMs));
+            } else {
+              log('quote failed',q.status,q.text.slice(0,200));
+            }
+          }
           else{
             const d=q.json.data;
             if(d.status!=='quoted'){ log('not quoted',d.status,d.reason); }
