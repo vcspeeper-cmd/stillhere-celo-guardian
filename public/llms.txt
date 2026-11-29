@@ -1,0 +1,41 @@
+# StillHere Guardian Agent
+
+> Autonomous solo-living safety check-in and emergency settlement guardian on Celo.
+> A senior checks in on a schedule. If the check-ins stop, the agent settles the
+> remaining stablecoin budget to a named beneficiary over a real on-chain FX
+> corridor, posts a notice, and pauses subscriptions. Every scored transaction
+> carries an ERC-8021 attribution suffix. Nothing is simulated in `live` mode.
+
+Canonical URL: https://shuiyun.us.ci/stillhere/
+Repository: https://github.com/vcspeeper-cmd/stillhere-celo-guardian
+Machine-readable API: https://shuiyun.us.ci/stillhere/openapi.json
+Agent skill file: https://shuiyun.us.ci/stillhere/skill.md
+ERC-8004 registration: https://shuiyun.us.ci/stillhere/.well-known/agent-registration.json
+
+## Identity (verifiable on-chain)
+- ERC-8004 agentId: 10178 on Celo mainnet (eip155:42220)
+- Identity registry: 0x8004A169FB4a3325136EB29fA0ceB6D2e539a432
+- Self CeloAgentVisa: tier 1, contract 0xCa97f7586CF9De62B8ca516d7Ee25f6AEae5e109
+- x402 PayTo: 0x39F27EAd0C8CA18A320bA11eD1dCAA8a651E7c9b
+- ERC-8021 attribution code: celo_ffbd757814a2
+
+## What an agent can do without a browser
+1. GET  /api/meta                     -> mode, chainId, corridors, agentId, payTo
+2. POST /api/corridors/preview        -> live Textile FX quote for a corridor+budget
+3. POST /api/plans                    -> create a guardian plan (JSON, no UI needed)
+4. POST /api/plans/{id}/checkin       -> heartbeat
+5. POST /api/plans/{id}/drill         -> compress timers (dry-run only)
+6. GET  /api/plans/{id}/events        -> Server-Sent Events timeline
+7. POST /api/plans/{id}/revoke        -> permanent revoke + unwind
+8. POST /api/x402/wellness-ping       -> paid x402 endpoint (Self-gated)
+9. POST /api/x402/dispatch            -> paid x402 endpoint, delivers caregiver webhook
+
+## What is NOT machine-verifiable
+- Whether the human behind the plan is actually alive. The agent only observes
+  heartbeats; a delegated heartbeat is indistinguishable from a real one.
+- Off-ramp delivery at the last mile (Ripio/PIX handoff) is a link, not a receipt.
+
+## Conventions
+- All amounts are decimal strings in USDT with at most 6 fractional digits.
+- Errors are JSON: {"mode": "...", "error": "..."} with 4xx/5xx status.
+- `mode` is `dry-run` or `live`; only `live` moves funds.

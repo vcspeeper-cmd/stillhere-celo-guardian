@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+
+# Agent-facing discovery files
+# llms.txt, skill.md, openapi.json, .well-known/agent-registration.json

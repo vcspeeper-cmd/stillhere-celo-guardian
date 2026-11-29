@@ -1,0 +1,434 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "StillHere Guardian Agent API",
+    "version": "1.0.0",
+    "description": "Dead-man-switch guardian on Celo. A scheduled heartbeat keeps a plan ALIVE; when heartbeats stop, the agent settles the remaining USDT budget to a named beneficiary over a live Textile FX corridor, posts a notice and pauses subscriptions. Every scored transaction carries an ERC-8021 attribution suffix.",
+    "contact": { "url": "https://github.com/vcspeeper-cmd/stillhere-celo-guardian" }
+  },
+  "servers": [{ "url": "https://shuiyun.us.ci/stillhere" }],
+  "tags": [
+    { "name": "discovery" },
+    { "name": "meta" },
+    { "name": "corridors" },
+    { "name": "plans" },
+    { "name": "x402" }
+  ],
+  "paths": {
+    "/healthz": {
+      "get": {
+        "tags": ["discovery"],
+        "summary": "Liveness and identity",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": { "type": "boolean" },
+                    "service": { "type": "string" },
+                    "mode": { "type": "string", "enum": ["dry-run", "live"] },
+                    "chainId": { "type": "integer" },
+                    "attributionCode": { "type": "string" },
+                    "contracts": { "type": "object" },
+                    "corridors": { "type": "array", "items": { "type": "string" } }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/.well-known/agent-registration.json": {
+      "get": {
+        "tags": ["discovery"],
+        "summary": "ERC-8004 registration metadata",
+        "responses": {
+          "200": {
+            "description": "ERC-8004 registration-v1 document",
+            "content": { "application/json": { "schema": { "type": "object" } } }
+          }
+        }
+      }
+    },
+    "/api/meta": {
+      "get": {
+        "tags": ["meta"],
+        "summary": "Runtime mode, chain, corridors, agent identity",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "mode": { "type": "string", "enum": ["dry-run", "live"] },
+                    "liveDrillEnabled": { "type": "boolean" },
+                    "chainId": { "type": "integer", "enum": [42220, 11142220] },
+                    "attributionCode": { "type": "string" },
+                    "corridors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "symbol": { "type": "string" },
+                          "address": { "type": "string" },
+                          "decimals": { "type": "integer" },
+                          "country": { "type": ["string", "null"] }
+                        }
+                      }
+                    },
+                    "selfNetwork": { "type": "string" },
+                    "erc8004AgentId": { "type": ["integer", "null"] },
+                    "payTo": { "type": ["string", "null"] },
+                    "registrationPath": { "type": "string" }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/corridors/preview": {
+      "post": {
+        "tags": ["corridors"],
+        "summary": "Live Textile FX quote for a corridor and budget",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["corridorToken", "emergencyBudgetUsdt"],
+                "properties": {
+                  "corridorToken": { "type": "string", "enum": ["wBRL", "wARS", "cNGN", "IDRX", "wMXN", "wCOP"] },
+                  "emergencyBudgetUsdt": { "type": "string", "pattern": "^[0-9]+([.][0-9]{1,6})?$" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Quote",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "corridor": { "type": "string" },
+                    "usdt": { "type": "string" },
+                    "quote": { "type": "object" },
+                    "offRampSample": { "type": "string" }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/Validation" }
+        }
+      }
+    },
+    "/api/plans": {
+      "get": {
+        "tags": ["plans"],
+        "summary": "List plans",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "mode": { "type": "string" },
+                    "plans": { "type": "array", "items": { "$ref": "#/components/schemas/Plan" } }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": ["plans"],
+        "summary": "Create a guardian plan",
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/PlanInput" } } }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Plan" } } }
+          },
+          "400": { "$ref": "#/components/responses/Validation" }
+        }
+      }
+    },
+    "/api/plans/{id}": {
+      "parameters": [{ "$ref": "#/components/parameters/PlanId" }],
+      "get": {
+        "tags": ["plans"],
+        "summary": "Get one plan",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Plan" } } }
+          },
+          "404": { "description": "Not found" }
+        }
+      },
+      "put": {
+        "tags": ["plans"],
+        "summary": "Edit a plan (ALIVE only)",
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/PlanInput" } } }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Plan" } } }
+          },
+          "409": { "description": "Not editable in current status" }
+        }
+      },
+      "delete": {
+        "tags": ["plans"],
+        "summary": "Delete a revoked or idle plan",
+        "responses": {
+          "204": { "description": "Deleted" },
+          "409": { "description": "Not removable" }
+        }
+      }
+    },
+    "/api/plans/{id}/checkin": {
+      "post": {
+        "tags": ["plans"],
+        "summary": "Heartbeat",
+        "parameters": [{ "$ref": "#/components/parameters/PlanId" }],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "source": { "type": "string", "enum": ["ui_button", "api", "self_verified"], "default": "ui_button" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Plan" } } }
+          },
+          "409": { "description": "Cannot check in from current status" }
+        }
+      }
+    },
+    "/api/plans/{id}/drill": {
+      "post": {
+        "tags": ["plans"],
+        "summary": "Compress timers (dry-run, or live with ENABLE_LIVE_DRILL=1)",
+        "parameters": [{ "$ref": "#/components/parameters/PlanId" }],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "heartbeatIntervalSec": { "type": "integer", "minimum": 2, "maximum": 120, "default": 15 },
+                  "gracePeriodSec": { "type": "integer", "minimum": 2, "maximum": 120, "default": 15 }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Plan" } } }
+          },
+          "403": { "description": "Live drill disabled" },
+          "409": { "description": "Plan must be ALIVE or GRACE_WARNING" }
+        }
+      }
+    },
+    "/api/plans/{id}/revoke": {
+      "post": {
+        "tags": ["plans"],
+        "summary": "Permanently revoke and unwind",
+        "parameters": [{ "$ref": "#/components/parameters/PlanId" }],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Plan" } } }
+          },
+          "409": { "description": "Already revoked" }
+        }
+      }
+    },
+    "/api/plans/{id}/events": {
+      "get": {
+        "tags": ["plans"],
+        "summary": "SSE timeline (15 s keepalive)",
+        "parameters": [{ "$ref": "#/components/parameters/PlanId" }],
+        "responses": {
+          "200": {
+            "description": "text/event-stream",
+            "content": { "text/event-stream": { "schema": { "type": "string" } } }
+          },
+          "404": { "description": "Not found" }
+        }
+      }
+    },
+    "/api/x402/wellness-ping": {
+      "post": {
+        "tags": ["x402"],
+        "summary": "Paid x402 wellness ping (Self-gated)",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["eventId"],
+                "properties": { "eventId": { "type": "string", "format": "uuid" } }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Receipt",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "receiptId": { "type": "string" },
+                    "mode": { "type": "string" },
+                    "action": { "type": "string" },
+                    "selfAgentId": { "type": "string" },
+                    "agentAddress": { "type": "string" }
+                  }
+                }
+              }
+            }
+          },
+          "402": { "description": "Payment required (x402)" },
+          "403": { "description": "Self Agent ID gate rejected" }
+        }
+      }
+    },
+    "/api/x402/dispatch": {
+      "post": {
+        "tags": ["x402"],
+        "summary": "Paid x402 dispatch, delivers the caregiver webhook",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["eventId"],
+                "properties": { "eventId": { "type": "string", "format": "uuid" } }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Delivered",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "receiptId": { "type": "string" },
+                    "mode": { "type": "string" },
+                    "action": { "type": "string" },
+                    "delivered": { "type": "boolean" },
+                    "selfAgentId": { "type": "string" }
+                  }
+                }
+              }
+            }
+          },
+          "402": { "description": "Payment required (x402)" },
+          "409": { "description": "Dispatch receipt not reserved" }
+        }
+      }
+    }
+  },
+  "components": {
+    "parameters": {
+      "PlanId": { "name": "id", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }
+    },
+    "responses": {
+      "Validation": {
+        "description": "Validation failed",
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "mode": { "type": "string" },
+                "error": { "type": "string" },
+                "details": { "type": "array", "items": { "type": "string" } }
+              }
+            }
+          }
+        }
+      }
+    },
+    "schemas": {
+      "PlanInput": {
+        "type": "object",
+        "required": ["seniorName", "heartbeatIntervalSec", "gracePeriodSec", "beneficiaryName", "beneficiaryAddress", "corridorToken", "emergencyBudgetUsdt"],
+        "properties": {
+          "seniorName": { "type": "string", "minLength": 1, "maxLength": 80 },
+          "seniorNote": { "type": "string", "maxLength": 280 },
+          "heartbeatIntervalSec": { "type": "integer", "minimum": 5, "maximum": 2592000 },
+          "gracePeriodSec": { "type": "integer", "minimum": 5, "maximum": 604800 },
+          "beneficiaryName": { "type": "string", "minLength": 1, "maxLength": 80 },
+          "beneficiaryAddress": { "type": "string", "pattern": "^0x[0-9a-fA-F]{40}$" },
+          "corridorToken": { "type": "string", "enum": ["wBRL", "wARS", "cNGN", "IDRX", "wMXN", "wCOP"] },
+          "emergencyBudgetUsdt": { "type": "string", "pattern": "^[0-9]+([.][0-9]{1,6})?$", "description": "0.000001 to 500 USDT" },
+          "agentvaultTargetUrl": { "type": "string", "format": "uri" },
+          "agentvaultAction": { "type": "string", "enum": ["pause_billing", "post_notice", "read_bill"], "default": "read_bill" },
+          "x402DispatchUrl": { "type": "string", "format": "uri" }
+        }
+      },
+      "Plan": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string", "format": "uuid" },
+          "mode": { "type": "string" },
+          "status": { "type": "string", "enum": ["ALIVE", "GRACE_WARNING", "EXECUTING", "SETTLED", "REVOKED", "FAILED"] },
+          "seniorName": { "type": "string" },
+          "beneficiaryName": { "type": "string" },
+          "beneficiaryAddress": { "type": "string" },
+          "corridorToken": { "type": "string" },
+          "emergencyBudgetUsdt": { "type": "string" },
+          "heartbeatIntervalSec": { "type": "integer" },
+          "gracePeriodSec": { "type": "integer" },
+          "lastCheckinAt": { "type": ["integer", "null"] },
+          "nextDeadlineAt": { "type": ["integer", "null"] },
+          "settlementTx": { "type": ["string", "null"] },
+          "attributionCode": { "type": "string" }
+        }
+      }
+    }
+  }
+}
