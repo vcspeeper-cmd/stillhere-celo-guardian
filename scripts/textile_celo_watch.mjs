@@ -48,9 +48,16 @@ const MAX=Number(process.argv[2]??40);
       if(!m){ log('probe did not return floor:', probe.status, probe.text.slice(0,160)); }
       else {
         const floor=BigInt(m[1]);
-        const gasLimit=215141n; // estimate 205141 + 10k buffer
+        // eth_estimateGas on the real calldata has been 205129-205141 across every
+        // quote we have pulled; +1k is enough headroom and shaves ~0.002 CELO off
+        // the reserve so the fill fires as early as physically possible.
+        const gasLimit=206000n;
         const need=floor + gasLimit*f.maxFeePerGas;
-        log(`floor=${formatUnits(floor,18)} CELO  bal=${formatUnits(bal,18)}  need=${formatUnits(need,18)}  gap=${formatUnits(need>bal?need-bal:0n,18)}`);
+        // floor is a fixed $0.10 of notional, so it is inversely proportional to
+        // the CELO price.  Report how much of a CELO uptick would close the gap.
+        const have=Number(bal), want=Number(need);
+        const pct=have>0 ? ((want/have-1)*100) : 0;
+        log(`floor=${formatUnits(floor,18)} CELO  bal=${formatUnits(bal,18)}  need=${formatUnits(need,18)}  gap=${formatUnits(need>bal?need-bal:0n,18)}  (CELO +${pct.toFixed(2)}% closes it)`);
         if(bal>=need){
           log('AFFORDABLE -> requesting firm quote');
           const q=await request(floor);
