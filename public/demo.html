@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>StillHere · Demo Walkthrough</title>
+<style>
+  :root{--bg:#06090c;--fg:#e8f3ee;--dim:#7d938a;--acc:#3bf59a;--acc2:#12a35c}
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%}
+  body{
+    background:
+      radial-gradient(1200px 600px at 15% -10%,rgba(59,245,154,.12),transparent 60%),
+      radial-gradient(900px 500px at 95% 110%,rgba(18,163,92,.14),transparent 60%),
+      var(--bg);
+    color:var(--fg);
+    font:15px/1.6 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    display:flex;flex-direction:column;align-items:center;
+    padding:32px 20px 48px;
+  }
+  header{width:100%;max-width:1080px;display:flex;align-items:center;gap:14px;margin-bottom:22px}
+  .logo{width:44px;height:44px;flex:0 0 44px;border-radius:12px;background:linear-gradient(135deg,var(--acc),var(--acc2));display:grid;place-items:center;box-shadow:0 0 0 1px rgba(59,245,154,.25),0 8px 28px -8px rgba(59,245,154,.5)}
+  .logo svg{width:26px;height:26px}
+  h1{font-size:19px;margin:0;letter-spacing:-.01em}
+  h1 span{color:var(--dim);font-weight:400}
+  .beat{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--acc);margin-right:8px;
+        box-shadow:0 0 0 0 rgba(59,245,154,.7);animation:pulse 1.8s infinite}
+  @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(59,245,154,.65)}70%{box-shadow:0 0 0 14px rgba(59,245,154,0)}100%{box-shadow:0 0 0 0 rgba(59,245,154,0)}}
+  .wrap{width:100%;max-width:1080px;border-radius:18px;overflow:hidden;background:#000;
+        box-shadow:0 0 0 1px rgba(59,245,154,.18),0 30px 80px -30px rgba(0,0,0,.9)}
+  video{display:block;width:100%;height:auto;background:#000}
+  .meta{width:100%;max-width:1080px;margin-top:20px;display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
+  .card{background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.07);border-radius:14px;padding:14px 16px}
+  .card b{display:block;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim);margin-bottom:6px}
+  .card code{font:12.5px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--acc);word-break:break-all}
+  .card p{margin:0;font-size:13.5px;color:#c8dbd3}
+  .links{width:100%;max-width:1080px;margin-top:22px;display:flex;flex-wrap:wrap;gap:10px}
+  a.btn{display:inline-flex;align-items:center;gap:8px;padding:10px 16px;border-radius:999px;text-decoration:none;
+        font-size:13.5px;font-weight:600;border:1px solid rgba(59,245,154,.35);color:var(--acc);
+        background:rgba(59,245,154,.08);transition:transform .18s ease,background .18s ease}
+  a.btn:hover{transform:translateY(-1px);background:rgba(59,245,154,.16)}
+  a.btn.ghost{border-color:rgba(255,255,255,.14);color:#c8dbd3;background:rgba(255,255,255,.04)}
+  footer{margin-top:34px;color:var(--dim);font-size:12.5px;text-align:center}
+  @media (prefers-reduced-motion:reduce){.beat{animation:none}}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo" aria-hidden="true">
+    <svg viewBox="0 0 24 24" fill="none" stroke="#04120b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M2 12h4l2.5-7 3.5 14 3-9 2 2h5"/>
+    </svg>
+  </div>
+  <h1><span class="beat"></span>StillHere <span>· 我还在 — demo walkthrough</span></h1>
+</header>
+
+<div class="wrap">
+  <video id="v" controls autoplay muted playsinline preload="metadata" poster="">
+    <source src="demo.webm" type="video/webm">
+    Your browser does not support the video tag. <a href="demo.webm">Download the demo</a>.
+  </video>
+</div>
+
+<div class="meta">
+  <div class="card"><b>What you are watching</b><p>A dead-man switch agent on Celo. One daily tap keeps it quiet. Stop tapping and it settles your final affairs.</p></div>
+  <div class="card"><b>7-step settlement</b><p>x402 ping → Altana policy → Textile FX quote → FX swap → beneficiary payout → subscription cleanup → caregiver dispatch.</p></div>
+  <div class="card"><b>Attribution</b><code>celo_ffbd757814a2</code></div>
+  <div class="card"><b>Live app</b><a href="../" style="color:var(--acc)">shuiyun.us.ci/stillhere/</a></div>
+</div>
+
+<div class="links">
+  <a class="btn" href="../">Open the live app →</a>
+  <a class="btn ghost" href="https://github.com/vcspeeper-cmd/stillhere-celo-guardian" target="_blank" rel="noopener">GitHub repo</a>
+  <a class="btn ghost" href="demo.webm" download>Download .webm</a>
+</div>
+
+<footer>Built for Celo “Agents Open for Business” · all four tracks · testnet evidence, zero-cost iteration</footer>
+<script>
+  // 键盘快捷键：空格播放/暂停，←/→ 跳转 5s
+  const v = document.getElementById('v');
+  document.addEventListener('keydown', e => {
+    if (e.target === v) return;
+    if (e.code === 'Space') { e.preventDefault(); v.paused ? v.play() : v.pause(); }
+    if (e.code === 'ArrowLeft')  { v.currentTime = Math.max(0, v.currentTime - 5); }
+    if (e.code === 'ArrowRight') { v.currentTime = Math.min(v.duration || 0, v.currentTime + 5); }
+  });
+  v.addEventListener('error', () => {
+    const p = document.createElement('div');
+    p.style.cssText = 'padding:28px;color:#ff8f8f;font-size:14px';
+    p.textContent = 'Video failed to load. Try the direct file: demo.webm';
+    v.parentElement.appendChild(p);
+  });
+</script>
+</body>
+</html>

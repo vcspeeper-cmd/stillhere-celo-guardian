@@ -2,27 +2,46 @@
 
 **StillHere** is a Celo **"Agents Open for Business"** hackathon submission covering **all 4 tracks** (Self Agent ID + x402, Altana Smart Agentic Wallets, Textile FX Stablecoin Corridors, and Agent Vault) with mandatory **ERC-8004** agent registration and **ERC-8021** attribution tagging on every on-chain transaction.
 
-Inspired by China's viral *"Are You Dead?" (死了么)* solo-living safety check-in apps, StillHere lets an elderly or solo-living user tap a single high-contrast green button (**"我今天很好 ✓ / I'm Still Here"**) every day. If check-ins stop past the grace period, an autonomous Celo guardian agent executes a 7-step cross-track emergency response — without ever holding custodial master keys or plaintext Web2 passwords.
+Inspired by China's viral _"Are You Dead?" (死了么)_ solo-living safety check-in apps, StillHere lets an elderly or solo-living user tap a single high-contrast green button (**"我今天很好 ✓ / I'm Still Here"**) every day. If check-ins stop past the grace period, an autonomous Celo guardian agent executes a 7-step cross-track emergency response — without ever holding custodial master keys or plaintext Web2 passwords.
 
 ## 4-Track Integration Architecture
 
-| Step | Track | Official SDK / Protocol | What Happens |
-|---|---|---|---|
-| 1 | **Self Agent ID + x402** | `@selfxyz/agent-sdk` + `@x402/fetch` / `@x402/express` | Agent pays `0.01 USD` upfront via x402 v2 to trigger a human-backed wellness ping; buyer freshly re-signs each HTTP retry to respect Self's replay cache |
-| 2 | **Altana Smart Wallet** | `@altananetwork/sdk` | Verifies the scoped session key is still active on-chain (`getKey`) within its daily spend cap (`USDT` + local token + `2 CELO` fee cap) and not revoked |
-| 3 | **Textile FX Corridors** | Textile RFQ v2 (`POST /v2/rfq/preview` & `/request`) | Fetches live USD₮ → local stablecoin (`wARS`, `wBRL`, `cNGN`, `IDRX`, `wMXN`, `wCOP`) quote with Altana ERC-1271 `signOrderTypedData` TakerControl proof |
-| 4 | **Textile FX Corridors** | Celo LimitOrderReactor + `@celo/attribution-tags` | Approves exact `takerPays` allowance, executes ERC-8021-tagged swap via Altana session, verifies exact ERC-20 `Transfer` credits on-chain |
-| 5 | **Altana + Textile FX** | `@altananetwork/sdk` + Ripio off-ramp link | Transfers exact swapped local stablecoin to the beneficiary within the owner-approved cap and generates the off-ramp link |
-| 6 | **Agent Vault** | `@agentvault/playwright` | Signs into the senior's configured utility/subscription portal via blind token proxy (zero raw passwords exposed) to read bill / pause billing / post notice |
-| 7 | **Self Agent ID + x402** | `@selfxyz/agent-sdk` + `@x402/express` (`before-handler` settle) | Pays `0.02 USD` upfront via x402 v2 and dispatches HMAC-signed caregiver alert only after confirmed settlement |
+| Step | Track                    | Official SDK / Protocol                                          | What Happens                                                                                                                                                 |
+| ---- | ------------------------ | ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 1    | **Self Agent ID + x402** | `@selfxyz/agent-sdk` + `@x402/fetch` / `@x402/express`           | Agent pays `0.01 USD` upfront via x402 v2 to trigger a human-backed wellness ping; buyer freshly re-signs each HTTP retry to respect Self's replay cache     |
+| 2    | **Altana Smart Wallet**  | `@altananetwork/sdk`                                             | Verifies the scoped session key is still active on-chain (`getKey`) within its daily spend cap (`USDT` + local token + `2 CELO` fee cap) and not revoked     |
+| 3    | **Textile FX Corridors** | Textile RFQ v2 (`POST /v2/rfq/preview` & `/request`)             | Fetches live USD₮ → local stablecoin (`wARS`, `wBRL`, `cNGN`, `IDRX`, `wMXN`, `wCOP`) quote with Altana ERC-1271 `signOrderTypedData` TakerControl proof     |
+| 4    | **Textile FX Corridors** | Celo LimitOrderReactor + `@celo/attribution-tags`                | Approves exact `takerPays` allowance, executes ERC-8021-tagged swap via Altana session, verifies exact ERC-20 `Transfer` credits on-chain                    |
+| 5    | **Altana + Textile FX**  | `@altananetwork/sdk` + Ripio off-ramp link                       | Transfers exact swapped local stablecoin to the beneficiary within the owner-approved cap and generates the off-ramp link                                    |
+| 6    | **Agent Vault**          | `@agentvault/playwright`                                         | Signs into the senior's configured utility/subscription portal via blind token proxy (zero raw passwords exposed) to read bill / pause billing / post notice |
+| 7    | **Self Agent ID + x402** | `@selfxyz/agent-sdk` + `@x402/express` (`before-handler` settle) | Pays `0.02 USD` upfront via x402 v2 and dispatches HMAC-signed caregiver alert only after confirmed settlement                                               |
 
 ## Live Demo
 
-Public HTTPS instance (dry-run, zero on-chain transactions): **https://shuiyun.us.ci/stillhere/**
+Public HTTPS instance (dry-run mode — the UI/API never signs anything by itself): **https://shuiyun.us.ci/stillhere/**
+Demo walkthrough video: **https://shuiyun.us.ci/stillhere/demo.html**
 
 - Health: `GET /stillhere/healthz`
 - ERC-8004 registration metadata: `GET /stillhere/.well-known/agent-registration.json`
 - 30-second judge drill: create a plan in the UI, click **⚡ Arm 30s Escalation Drill**, and watch all 7 steps stream over SSE.
+
+### Real on-chain evidence
+
+Every hash, block number, gas figure and decoded ERC-8021 suffix is in
+**[`docs/EVIDENCE.md`](docs/EVIDENCE.md)** — including:
+
+| Chain            | What                                                              | Hash                                                  |
+| ---------------- | ----------------------------------------------------------------- | ----------------------------------------------------- |
+| Celo **mainnet** | ERC-8004 identity `agentId 10178`, owner = agent wallet           | registry `0x8004A169FB4a3325136EB29fA0ceB6D2e539a432` |
+| Celo **mainnet** | ERC-8021 tag seen on-chain                                        | `0xd7c9d6d8…f5ffcf25`                                 |
+| Celo **mainnet** | **Beneficiary payout** → independent wallet `0xbb76…783f`, tagged | `0xa53f2f5d…1686f566`                                 |
+| Celo Sepolia     | ERC-8004 `agentId 1215` / x402 settlement / Altana `grantSession` | `0x7249ba00…`, `0x8dd4443e…`, `0x2ab59d4f…`           |
+
+Live Textile FX mainnet RFQ quotes for all six corridors (with real maker-liquidity
+figures, and the honest note that **wMXN has no makers online and wCOP is nearly dry**)
+are in the same document. Textile's RFQ minimum is **1.00 USD₮**; the agent wallet holds
+`0.074459` USD₮, so the swap leg is proven up to Textile's funds gate rather than
+executed on mainnet.
 
 Deployment (systemd + nginx) is documented in [`docs/DEPLOY.md`](docs/DEPLOY.md).
 

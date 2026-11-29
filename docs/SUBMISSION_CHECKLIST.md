@@ -55,10 +55,16 @@ Copy `.env.example` → `.env` and populate:
 
 ## 3. Live Mainnet Verification & Demo Recording
 
-- [ ] Run `npm run build && npm start` and verify `GET /healthz` and `GET /.well-known/agent-registration.json`.
+- [x] Run `npm run build && npm start` and verify `GET /healthz` and `GET /.well-known/agent-registration.json`. — ✅ live at `https://shuiyun.us.ci/stillhere/`
+- [x] **ERC-8021 tag seen on mainnet** — tx `0xd7c9d6d8d7a03761340b806b1a036db04e7ff9ac9d4442032b022a47f5ffcf25` (block 84024601), `verifyTx()` → `["celo_ffbd757814a2"]`
+- [x] **Beneficiary payout on mainnet, tagged, to an independent wallet** — tx `0xa53f2f5d36d9b244717dc1fca0d973de4dc45cc1e04e4335cc9701a51686f566` (block 84026263), `USDT.transfer(0xbb76AEDaF8eac3dE4fDb29D96AbB4DFbA08E783f, 74459)`, suffix decoded → `celo_ffbd757814a2`
+- [x] **Textile FX live mainnet RFQ** — TakerControl proof accepted; blocked only by Textile's 1.00 USD₮ RFQ minimum (wallet holds 0.074459 USD₮). Live quotes for all 6 corridors recorded.
+- [x] Demo video recorded and published — `https://shuiyun.us.ci/stillhere/demo.html`
 - [ ] Execute one real mainnet escalation drill (`ENABLE_LIVE_DRILL=1` temporarily for the demo, then set back to `0`) and confirm:
-  - x402 wellness & dispatch tx hashes on Celoscan with ERC-8021 suffix verified
-  - Textile FX swap tx hash + beneficiary local-token transfer tx hash with ERC-8021 suffix verified
-  - Agent Vault blind sign-in audit (`credentialsExposed: false`, `signedIn: true`)
-  - 1-click Altana session revocation test
+  - x402 wellness & dispatch tx hashes on Celoscan with ERC-8021 suffix verified — ⚠️ Sepolia only so far
+  - Textile FX swap tx hash + beneficiary local-token transfer tx hash with ERC-8021 suffix verified — ⚠️ payout ✅ mainnet, swap blocked by 1.00 USD₮ RFQ minimum
+  - Agent Vault blind sign-in audit (`credentialsExposed: false`, `signedIn: true`) — ✅ sandbox card
+  - 1-click Altana session revocation test — ✅ Sepolia
 - [ ] Invite another hackathon team's ERC-8004 agent to call `POST /api/x402/wellness-ping` (real independent usage counts 15% of score; self-dealing = 0).
+
+> Full hash table, gas figures and decoded suffixes: [`EVIDENCE.md`](EVIDENCE.md).
