@@ -86,3 +86,35 @@ Copy `.env.example` → `.env` and populate:
 | **PUBLIC X POST** field holds a GitHub URL, not an X post | Event rules: "Required for the Agent Vault and Self Agent ID tracks: a post from a team member ... tagging @selfxyz and @Celo". Missing it means **not scored in those two tracks** ($1,000 + $1,000 pools). | needs a real X account |
 | Altana product review | Done: issue #1, link now in the Altana track field (5,000 XP per review, up to 10) | done 2026-11-29 |
 | AskBots review round 2 (Dec 4) | Organiser-side, posted as a GitHub issue on this repo. Repo is public and resolves. | nothing to do |
+
+## Altana review XP — exact blocker (measured 2026-11-29 07:55 UTC)
+
+The event requires an Altana wallet **registered on the Celo mainnet KeyStore** before a review
+counts, and credits the 5,000 XP to that Keystore address. Measured cost and position:
+
+| Item | Value |
+|---|---|
+| `KeyStoreController.getRegistrationFeeInWei()` (Celo) | **8.6926 CELO** ($0.50 at CELO ≈ $0.0577) |
+| What the SDK actually sends (`fee × 110%`, excess refunded) | 9.5619 CELO |
+| Our CELO, all 765 known addresses summed | **1.7729 CELO** |
+| Our USD₮ on Celo | 0.2854 (Ubeswap: → 4.5369 CELO) |
+| Position after swapping everything | ≈ 6.31 CELO |
+| **Shortfall** | **≈ 2.4–3.2 CELO ≈ $0.14–0.19** |
+
+Why the shortfall cannot be closed for free right now:
+
+- The event's own CELO faucet (`celo-agentic-hackathons-celo-3585`) holds 63.589 CELO but returns
+  `claim_amount: "0"` — the drip is disabled. Its USD₮ sibling holds 0.0052 USD₮, also `claim_amount: "0"`.
+  Even at the advertised 0.25 CELO/claim, one registration would take 35 claims.
+- `faucet.celo.org` is Sepolia-only; there is no mainnet CELO faucet.
+- AskBots `GET /projects?status=open` returns `{"projects":[]}` — no review income available.
+
+Ready to run the moment ~9.6 CELO lands at `0x73f2a90C2b4Dc98C0C0c5a3Ad1F847FE6Fc06d63`:
+
+```bash
+node scripts/altana-mainnet-grant.mjs              # quote only, prints shortfallCelo
+node scripts/altana-mainnet-grant.mjs --broadcast  # register + grant session, writes tx hash
+```
+
+`celo-faucet-watch.timer` polls both faucets every 10 min (`/var/log/celo-faucet-watch.log`) and
+flags `LIVE` the moment `claim_amount > 0`.
