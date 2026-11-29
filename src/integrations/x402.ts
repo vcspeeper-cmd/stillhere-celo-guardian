@@ -14,7 +14,7 @@ import { isAddressEqual, verifyTypedData } from 'viem';
 import type { Address, Hex } from 'viem';
 import { privateKeyToAccount } from 'viem/accounts';
 import { z } from 'zod';
-import { CHAIN_ID, DISPATCH_PATH, NETWORK, WELLNESS_PATH, X402_FACILITATOR, evmAddress, paymentTokens, positiveAtomic, required, txHash } from '../config.js';
+import { ACTIVE_CHAIN_ID, ACTIVE_FACILITATOR, ACTIVE_NETWORK_CAIP, ACTIVE_RPC, DISPATCH_PATH, WELLNESS_PATH, activePaymentTokens, evmAddress, positiveAtomic, required, txHash } from '../config.js';
 import type { Config } from '../config.js';
 import { appendAttributionSuffix, createTaggedWalletClient, publicClient, verifyAttribution } from './attribution.js';
 import type { Report } from './altana.js';
@@ -23,16 +23,16 @@ import { makeSelfAgent } from './selfAgent.js';
 export const DRY_PAY_TO: Address = '0x000000000000000000000000000000000000dEaD';
 const WELLNESS_CENTS = '10000';
 const DISPATCH_CENTS = '20000';
-const allAssets = Object.values(paymentTokens);
+const allAssets = Object.values(activePaymentTokens);
 const amountFor = (path: string) => path === WELLNESS_PATH ? WELLNESS_CENTS : DISPATCH_CENTS;
-const assetsFor = (path: string) => path === WELLNESS_PATH ? allAssets : [paymentTokens.USDC, paymentTokens.USDT];
+const assetsFor = (path: string) => path === WELLNESS_PATH ? allAssets : Object.values(activePaymentTokens);
 const authorization = z.object({ from: evmAddress, to: evmAddress, value: positiveAtomic,
   validAfter: z.string().regex(/^\d{1,16}$/), validBefore: z.string().regex(/^\d{1,16}$/), nonce: txHash });
 const payment = z.object({ authorization, signature: z.string().regex(/^0x[\da-f]{130}$/i).transform(s => s as Hex) });
 
 const routes = (payTo: Address, mode: Config['mode']): RoutesConfig => Object.fromEntries([WELLNESS_PATH, DISPATCH_PATH].map(path => [
   `POST ${path}`, {
-    accepts: assetsFor(path).map(token => ({ scheme: 'exact', network: NETWORK, payTo, maxTimeoutSeconds: 90,
+    accepts: assetsFor(path).map(token => ({ scheme: 'exact', network: ACTIVE_NETWORK_CAIP, payTo, maxTimeoutSeconds: 90,
       price: { amount: amountFor(path), asset: token.address,
         extra: { name: token.name, version: token.version, assetTransferMethod: token.assetTransferMethod, paymentFlow: 'upfront' } } })),
     description: path === WELLNESS_PATH ? 'StillHere wellness check' : 'StillHere caregiver notification',
@@ -49,23 +49,23 @@ function dryFacilitator(): FacilitatorClient {
     const { authorization: a, signature } = parsed.data;
     const now = Math.floor(Date.now() / 1000);
     const validAfter = Number(a.validAfter), validBefore = Number(a.validBefore);
-    if (payload.x402Version !== 2 || requirements.network !== NETWORK || !isAddressEqual(a.to, evmAddress.parse(requirements.payTo)) ||
+    if (payload.x402Version !== 2 || requirements.network !== ACTIVE_NETWORK_CAIP || !isAddressEqual(a.to, evmAddress.parse(requirements.payTo)) ||
         a.value !== requirements.amount || validAfter > now || validBefore <= now || validBefore > now + 120) {
       return { isValid: false, invalidReason: 'dry_payment_outside_requirements' };
     }
     const isValid = await verifyTypedData({ address: a.from,
-      domain: { name: token.name, version: token.version, chainId: CHAIN_ID, verifyingContract: token.address },
+      domain: { name: token.name, version: token.version, chainId: ACTIVE_CHAIN_ID, verifyingContract: token.address },
       types: authorizationTypes, primaryType: 'TransferWithAuthorization', signature,
       message: { from: a.from, to: a.to, value: BigInt(a.value), validAfter: BigInt(a.validAfter), validBefore: BigInt(a.validBefore), nonce: a.nonce },
     }).catch(() => false);
     return { isValid, payer: a.from, ...(isValid ? {} : { invalidReason: 'invalid_dry_payment_signature' }) };
   };
   return {
-    getSupported: async () => ({ kinds: [{ x402Version: 2, scheme: 'exact', network: NETWORK }], extensions: [], signers: {} }),
+    getSupported: async () => ({ kinds: [{ x402Version: 2, scheme: 'exact', network: ACTIVE_NETWORK_CAIP }], extensions: [], signers: {} }),
     verify,
     async settle(payload, requirements) {
       const result = await verify(payload, requirements);
-      const base = { transaction: '', network: NETWORK } as const;
+      const base = { transaction: '', network: ACTIVE_NETWORK_CAIP } as const;
       if (!result.isValid) return { ...base, success: false, errorReason: result.invalidReason };
       const { authorization: a } = payment.parse(payload.payload);
       const now = Math.floor(Date.now() / 1000);
@@ -80,18 +80,18 @@ function dryFacilitator(): FacilitatorClient {
 
 function liveFacilitator(config: Config): FacilitatorClient {
   const key = required(config.e.X402_API_KEY, 'X402_API_KEY');
-  const hosted = new HTTPFacilitatorClient({ url: X402_FACILITATOR, timeoutMs: 20_000, createAuthHeaders: async () => {
+  const hosted = new HTTPFacilitatorClient({ url: ACTIVE_FACILITATOR, timeoutMs: 20_000, createAuthHeaders: async () => {
     const h = { 'X-API-Key': key };
     return { verify: h, settle: h, supported: h };
   } });
   // Celo's hosted /supported does not advertise builder-code. Validate remotely but settle with a dedicated tagged gas signer.
-  const wallet = createTaggedWalletClient(required(config.e.X402_SETTLER_PRIVATE_KEY, 'X402_SETTLER_PRIVATE_KEY'), config.e.CELO_RPC_URL, 'mainnet', config.codes);
-  const reader = publicClient(config.e.CELO_RPC_URL);
+  const wallet = createTaggedWalletClient(required(config.e.X402_SETTLER_PRIVATE_KEY, 'X402_SETTLER_PRIVATE_KEY'), ACTIVE_RPC, 'mainnet', config.codes);
+  const reader = publicClient(ACTIVE_RPC);
   const local = new SettlementScheme(toFacilitatorEvmSigner({ address: wallet.account.address,
     readContract: args => reader.readContract(args),
     verifyTypedData: async ({ address, signature, domain, message, primaryType }) => {
       if (primaryType !== 'TransferWithAuthorization') return false;
-      const parsedDomain = z.object({ name: z.string(), version: z.string(), chainId: z.coerce.number().pipe(z.literal(CHAIN_ID)), verifyingContract: evmAddress }).parse(domain);
+      const parsedDomain = z.object({ name: z.string(), version: z.string(), chainId: z.coerce.number().pipe(z.literal(ACTIVE_CHAIN_ID)), verifyingContract: evmAddress }).parse(domain);
       const parsed = z.object({ from: evmAddress, to: evmAddress, value: z.coerce.bigint(),
         validAfter: z.coerce.bigint(), validBefore: z.coerce.bigint(), nonce: txHash }).parse(message);
       return reader.verifyTypedData({ address, signature, domain: parsedDomain, types: authorizationTypes,
@@ -117,7 +117,7 @@ export function sellerGate(config: Config, current: () => PaymentContext | undef
     return (_req, res) => { res.status(503).json({ mode: config.mode, error: 'Configure X402_PAY_TO, X402_API_KEY and a funded X402_SETTLER_PRIVATE_KEY' }); };
   }
   const facilitator = config.mode === 'live' ? liveFacilitator(config) : testFacilitator ?? dryFacilitator();
-  const server = new x402ResourceServer(facilitator).register(NETWORK, new SellerScheme());
+  const server = new x402ResourceServer(facilitator).register(ACTIVE_NETWORK_CAIP, new SellerScheme());
   server.onBeforeSettle(async ({ paymentPayload, phase }) => {
     const context = current();
     const details = payment.safeParse(paymentPayload.payload);
@@ -137,12 +137,12 @@ export async function payForEmergencyRequest(options: {
   const { config, key, payTo, path, url, input, report, fetcher = fetch } = options;
   const self = makeSelfAgent(config, key);
   const matches = (r: PaymentRequirements) => assetsFor(path).some(t => t.address.toLowerCase() === r.asset.toLowerCase() &&
-    r.extra.name === t.name && r.extra.version === t.version) && r.network === NETWORK && r.scheme === 'exact' &&
+    r.extra.name === t.name && r.extra.version === t.version) && r.network === ACTIVE_NETWORK_CAIP && r.scheme === 'exact' &&
     r.payTo.toLowerCase() === payTo.toLowerCase() && r.amount === amountFor(path) && r.maxTimeoutSeconds > 0 && r.maxTimeoutSeconds <= 90 &&
     (!r.extra.assetTransferMethod || r.extra.assetTransferMethod === 'eip3009');
   const client = new x402Client().setSpendControls({ maxAmountPerPayment: '$5',
-    allowedAssets: assetsFor(path).map(t => ({ network: NETWORK, asset: t.address, maxAmountPerPayment: amountFor(path) })),
-  }).register(NETWORK, new BuyerScheme(privateKeyToAccount(key), { rpcUrl: config.e.CELO_RPC_URL }))
+    allowedAssets: assetsFor(path).map(t => ({ network: ACTIVE_NETWORK_CAIP, asset: t.address, maxAmountPerPayment: amountFor(path) })),
+  }).register(ACTIVE_NETWORK_CAIP, new BuyerScheme(privateKeyToAccount(key), { rpcUrl: ACTIVE_RPC }))
     .registerPolicy((version, options) => version === 2 ? options.filter(matches) : []);
   const body = JSON.stringify(input);
   // wrapFetchWithPayment makes two HTTP requests. Signing outside this wrapper replays the first Self signature.
@@ -164,13 +164,13 @@ export async function payForEmergencyRequest(options: {
   const actualHash = settled?.transaction ? txHash.parse(settled.transaction) : undefined;
   if (config.mode === 'live' && actualHash) report({ settlementNetwork: settled?.network }, actualHash);
   if (config.mode === 'dry-run' && actualHash) throw new Error('Dry run received an unexpected on-chain hash');
-  if (!response.ok || !settled?.success || settled.network !== NETWORK) {
+  if (!response.ok || !settled?.success || settled.network !== ACTIVE_NETWORK_CAIP) {
     await response.body?.cancel();
     throw new Error(`x402 ${path} HTTP ${response.status}: confirmed settlement receipt required`);
   }
   if (config.mode === 'live') {
     const hash = required(actualHash, 'x402 settlement transaction hash');
-    const tags = await verifyAttribution(publicClient(config.e.CELO_RPC_URL), hash, config.codes);
+    const tags = await verifyAttribution(publicClient(ACTIVE_RPC), hash, config.codes);
     report({ attributionCodes: tags }, hash, true);
   }
   const result = z.object({ receiptId: z.string().uuid(), mode: z.enum(['dry-run', 'live']),

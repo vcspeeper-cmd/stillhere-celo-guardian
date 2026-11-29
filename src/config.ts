@@ -12,6 +12,27 @@ export const MAINNET_RPC = "https://forno.celo.org";
 export const SEPOLIA_RPC = "https://forno.celo-sepolia.celo-testnet.org";
 export const X402_FACILITATOR = "https://api.x402.celo.org";
 export const X402_FACILITATOR_SEPOLIA = "https://api.x402.sepolia.celo.org";
+/**
+ * 活动网络：由 STILLHERE_NETWORK 决定（mainnet | sepolia），默认 mainnet。
+ * 所有需要"当前链"的模块都应读 ACTIVE_* 而不是硬编码主网常量，
+ * 这样主网行为不变，加一个 env 就能整体切到 Celo Sepolia 做零成本演练。
+ */
+export const ACTIVE_NETWORK_NAME: "mainnet" | "sepolia" =
+  process.env.STILLHERE_NETWORK === "sepolia" ? "sepolia" : "mainnet";
+export const ACTIVE_CHAIN_ID =
+  ACTIVE_NETWORK_NAME === "sepolia" ? SEPOLIA_CHAIN_ID : CHAIN_ID;
+export const ACTIVE_NETWORK_CAIP =
+  ACTIVE_NETWORK_NAME === "sepolia" ? SEPOLIA_NETWORK : NETWORK;
+export const ACTIVE_RPC =
+  ACTIVE_NETWORK_NAME === "sepolia" ? SEPOLIA_RPC : MAINNET_RPC;
+export const ACTIVE_FACILITATOR =
+  ACTIVE_NETWORK_NAME === "sepolia"
+    ? X402_FACILITATOR_SEPOLIA
+    : X402_FACILITATOR;
+export const ACTIVE_IDENTITY_REGISTRY =
+  ACTIVE_NETWORK_NAME === "sepolia"
+    ? "0x8004A818BFB912233c491871b3d84c89A494BD9e"
+    : "0x8004A169FB4a3325136EB29fA0ceB6D2e539a432";
 export const REGISTRATION_PATH = "/.well-known/agent-registration.json";
 export const WELLNESS_PATH = "/api/x402/wellness-ping";
 export const DISPATCH_PATH = "/api/x402/dispatch";
@@ -123,6 +144,9 @@ export const paymentTokens = {
 export const sepoliaPaymentTokens = {
   USDC: paymentToken("0x01C5C0122039549AD1493B8220cABEdD739BC44E", "USDC", "2"),
 } as const;
+/** 当前活动网络的支付代币表。主网 = USDC/USDT/USAT，Sepolia = USDC。 */
+export const activePaymentTokens =
+  ACTIVE_NETWORK_NAME === "sepolia" ? sepoliaPaymentTokens : paymentTokens;
 export type PaymentToken = keyof typeof paymentTokens;
 export const USDT = paymentTokens.USDT.address;
 export const attributionCode = z.string().regex(/^[a-z0-9_]{1,32}$/);
@@ -325,7 +349,8 @@ export function configFrom(input: NodeJS.ProcessEnv = process.env) {
     );
   if (e.X402_PARTNER_DISPATCH_URL && new URL(e.X402_PARTNER_DISPATCH_URL).hash)
     throw new Error("X402_PARTNER_DISPATCH_URL must not have a fragment");
-  const basePath = publicBase && publicBase.pathname !== "/" ? publicBase.pathname : "";
+  const basePath =
+    publicBase && publicBase.pathname !== "/" ? publicBase.pathname : "";
   return {
     e,
     basePath,
