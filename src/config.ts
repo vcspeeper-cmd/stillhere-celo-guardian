@@ -270,7 +270,7 @@ const env = z.object({
 });
 export function configFrom(input: NodeJS.ProcessEnv = process.env) {
   const e = env.parse(input);
-  const fallback = codeFromRepo("stillhere-agent/stillhere");
+  const fallback = codeFromRepo("vcspeeper-cmd/stillhere-celo-guardian");
   const code = e.CELO_ATTRIBUTION_CODE ?? fallback;
   const attributionIssued = !!e.CELO_ATTRIBUTION_CODE && code !== fallback;
   const publicBase = e.PUBLIC_BASE_URL ? new URL(e.PUBLIC_BASE_URL) : undefined;

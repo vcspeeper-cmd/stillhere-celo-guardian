@@ -8,11 +8,19 @@
 
 - [ ] **Create Public GitHub Repo** (code authored after 2026-11-20) and push `/opt/stillhere-agent` (excluding `.env`, `data/`, `node_modules/`).
 - [ ] **Enroll on Loops** (`loops.house/agents-open-for-business`) to obtain:
-  - `CELO_ATTRIBUTION_CODE` (ERC-8021 tag — **cannot be retroactively credited**)
+  - `CELO_ATTRIBUTION_CODE` (ERC-8021 tag — **cannot be retroactively credited**).
+    It is **derived from your GitHub slug**, not random: `codeFromRepo("vcspeeper-cmd/stillhere-celo-guardian")`
+    = `celo_b99dfd6dff35`, already wired in. If enrollment returns a different value, set
+    `CELO_ATTRIBUTION_CODE` to override.
   - Register your x402 `X402_PAY_TO` address at enrollment.
-- [ ] **Claim Hackathon Faucets** (open until Dec 7):
+- [ ] **Claim Hackathon Faucets** (open until Dec 7) — ⚠️ measured 2026-11-29: the faucetdrops
+  relayer holds only 0.0177 CELO while each claim is estimated at 30M gas (~6.08 CELO), so **every
+  claim endpoint returns HTTP 500**. The CELO pool still holds 63.589 CELO; the USD₮ pool is down to
+  0.0052. Report the relayer bug in the hackathon Discord/Telegram, then run:
+  `FAUCET_WALLET_FILE=/root/.stillhere-wallet.json npx tsx scripts/claim-faucet.ts`
   - CELO (0.25/claim): `app.faucetdrops.io/faucet/celo-agentic-hackathons-celo-3585` · code `PM2M4C`
   - USD₮ (0.10/claim): `app.faucetdrops.io/faucet/celo-agentic-hackathons-usdt-c654` · code `QXO4ND`
+  - Full measurements + the $0.02 self-funded fallback: [`FAUCET_AND_COST.md`](FAUCET_AND_COST.md)
 - [ ] **Deploy HTTPS Public Endpoint** (`PUBLIC_BASE_URL=https://...`) so `GET /.well-known/agent-registration.json` is publicly reachable.
 - [ ] **Register on ERC-8004 Mainnet** (`0x8004A169FB4a3325136EB29fA0ceB6D2e539a432`):
   ```bash
