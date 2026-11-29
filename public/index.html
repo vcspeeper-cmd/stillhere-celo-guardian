@@ -1,0 +1,372 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>StillHere — Solo-Living Safety Guardian on Celo</title>
+  <link rel="icon" href="/icon.svg" type="image/svg+xml">
+  <style>
+    :root {
+      --bg: #f6f8f4;
+      --surface: #ffffff;
+      --ink: #111b14;
+      --muted: #4b5d52;
+      --green: #0f7b3e;
+      --green-deep: #0b5d2f;
+      --amber: #b45309;
+      --amber-bg: #fef3c7;
+      --red: #b91c1c;
+      --red-bg: #fee2e2;
+      --line: #d4ddd6;
+      --radius: 18px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Noto Sans CJK SC", sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.5;
+    }
+    header {
+      background: var(--surface);
+      border-bottom: 2px solid var(--line);
+      padding: 16px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand h1 { margin: 0; font-size: 1.5rem; letter-spacing: -0.02em; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 6px 12px; border-radius: 999px; font-weight: 700; font-size: 0.85rem;
+      background: #e6f4ea; color: var(--green-deep); border: 1px solid #b7dfc4;
+    }
+    .pill.warn { background: var(--amber-bg); color: #78350f; border-color: #fcd34d; }
+    .pill.danger { background: var(--red-bg); color: var(--red); border-color: #fca5a5; }
+    main { max-width: 1120px; margin: 24px auto; padding: 0 18px 48px; display: grid; gap: 20px; }
+    .grid { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 20px; }
+    @media (max-width: 860px) { .grid { grid-template-columns: 1fr; } }
+    .card {
+      background: var(--surface); border: 2px solid var(--line); border-radius: var(--radius);
+      padding: 22px; box-shadow: 0 6px 20px rgba(17, 27, 20, 0.04);
+    }
+    .card h2 { margin: 0 0 12px; font-size: 1.25rem; }
+    .checkin-box { text-align: center; display: flex; flex-direction: column; align-items: center; gap: 16px; }
+    .big-btn {
+      width: 100%; max-width: 420px; min-height: 128px;
+      border: 0; border-radius: 26px; cursor: pointer;
+      background: linear-gradient(180deg, #169c51, var(--green));
+      color: #fff; font-size: 1.85rem; font-weight: 800; letter-spacing: 0.01em;
+      box-shadow: 0 12px 28px rgba(15, 123, 62, 0.28);
+      transition: transform 0.08s ease, filter 0.12s ease;
+    }
+    .big-btn:hover:not(:disabled) { filter: brightness(1.04); }
+    .big-btn:active:not(:disabled) { transform: scale(0.985); }
+    .big-btn:disabled { background: #94a39a; box-shadow: none; cursor: not-allowed; }
+    .countdown { font-size: 2.6rem; font-weight: 800; font-variant-numeric: tabular-nums; margin: 0; }
+    .sub { color: var(--muted); font-size: 0.98rem; margin: 0; }
+    .btn-row { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; width: 100%; }
+    button.sec, button.danger-btn {
+      border-radius: 12px; padding: 11px 16px; font-size: 0.95rem; font-weight: 700; cursor: pointer;
+      border: 2px solid var(--line); background: #f8faf9; color: var(--ink);
+    }
+    button.sec:hover:not(:disabled) { background: #ebf2ed; }
+    button.danger-btn { border-color: #fca5a5; background: #fff5f5; color: var(--red); }
+    button.danger-btn:hover:not(:disabled) { background: var(--red-bg); }
+    form { display: grid; gap: 12px; }
+    .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    label { display: flex; flex-direction: column; gap: 4px; font-size: 0.88rem; font-weight: 700; color: var(--muted); }
+    input, select {
+      font: inherit; font-weight: 600; color: var(--ink);
+      padding: 10px 12px; border-radius: 10px; border: 2px solid var(--line); background: #fff;
+    }
+    .tracks { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+    @media (max-width: 720px) { .tracks { grid-template-columns: repeat(2, 1fr); } }
+    .track { border: 1.5px solid var(--line); border-radius: 12px; padding: 12px; background: #fbfdfb; }
+    .track b { display: block; font-size: 0.92rem; }
+    .track span { font-size: 0.8rem; color: var(--muted); }
+    .steps { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
+    .step {
+      border: 1.5px solid var(--line); border-radius: 12px; padding: 12px 14px;
+      display: grid; gap: 4px; background: #fcfdfc;
+    }
+    .step-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-weight: 700; }
+    .step-meta { font-size: 0.82rem; color: var(--muted); word-break: break-all; }
+    .badge { padding: 2px 8px; border-radius: 999px; font-size: 0.78rem; font-weight: 800; text-transform: uppercase; }
+    .badge.pending { background: #e5e7eb; color: #374151; }
+    .badge.running { background: #dbeafe; color: #1d4ed8; }
+    .badge.succeeded { background: #dcfce7; color: #166534; }
+    .badge.failed { background: #fee2e2; color: #991b1b; }
+    .badge.skipped { background: #f3f4f6; color: #6b7280; }
+    .toast { padding: 10px 14px; border-radius: 12px; background: #eef6f0; border: 1px solid #b7dfc4; font-weight: 600; display: none; }
+    .toast.show { display: block; }
+    .toast.err { background: var(--red-bg); border-color: #fca5a5; color: var(--red); }
+    code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.82rem; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <img src="/icon.svg" alt="StillHere" width="38" height="38">
+      <div>
+        <h1>StillHere · 我还在</h1>
+        <div class="sub">Solo-living safety check-in &amp; Celo autonomous emergency guardian</div>
+      </div>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+      <span id="modePill" class="pill">Loading…</span>
+      <span id="attrPill" class="pill">ERC-8021</span>
+    </div>
+  </header>
+
+  <main>
+    <div id="toast" class="toast" role="status"></div>
+
+    <section class="tracks" aria-label="Integrated Celo Tracks">
+      <div class="track"><b>1. Self Agent ID + x402</b><span>Human-backed agent signature &amp; upfront paid dispatch</span></div>
+      <div class="track"><b>2. Altana Smart Wallet</b><span>Self-custody session caps &amp; 1-click instant revoke</span></div>
+      <div class="track"><b>3. Textile FX Corridors</b><span>USD₮ → wARS / wBRL / cNGN / IDRX / wMXN / wCOP</span></div>
+      <div class="track"><b>4. Agent Vault</b><span>Passwordless blind Web2 cleanup &amp; billing pause</span></div>
+    </section>
+
+    <div class="grid">
+      <section class="card checkin-box">
+        <div style="display:flex;justify-content:space-between;align-items:center;width:100%;gap:8px;flex-wrap:wrap">
+          <h2 id="planTitle" style="margin:0">No active guardian plan yet</h2>
+          <span id="statusPill" class="pill">IDLE</span>
+        </div>
+
+        <p class="countdown" id="countdown">--:--</p>
+        <p class="sub" id="planSummary">Create a plan on the right, then tap the green button daily — or launch a 30s judge drill.</p>
+
+        <button id="checkinBtn" class="big-btn" disabled>我今天很好 ✓<br><span style="font-size:1rem;font-weight:600">I'm Still Here</span></button>
+
+        <div class="btn-row">
+          <button id="drillBtn" class="sec" disabled>⚡ Arm 30s Escalation Drill (15s + 15s)</button>
+          <button id="previewBtn" class="sec" disabled>💱 Live Textile FX Preview</button>
+          <button id="revokeBtn" class="danger-btn" disabled>🛑 1-Click Revoke Altana Session</button>
+        </div>
+
+        <div id="fxPreviewBox" class="sub" style="width:100%;text-align:left;background:#f7faf8;padding:10px 14px;border-radius:12px;border:1px solid var(--line);display:none"></div>
+      </section>
+
+      <section class="card">
+        <h2>Emergency Guardian Plan</h2>
+        <form id="planForm">
+          <div class="row2">
+            <label>Senior Name
+              <input name="seniorName" value="Grandma Lin" required>
+            </label>
+            <label>Beneficiary Name
+              <input name="beneficiaryName" value="Mateo Lin" required>
+            </label>
+          </div>
+          <label>Beneficiary Celo Address
+            <input name="beneficiaryAddress" value="0x1111111111111111111111111111111111111111" required>
+          </label>
+          <div class="row2">
+            <label>Corridor Local Stablecoin
+              <select name="corridorToken">
+                <option value="wARS">wARS (Argentina)</option>
+                <option value="wBRL">wBRL (Brazil)</option>
+                <option value="cNGN">cNGN (Nigeria)</option>
+                <option value="IDRX">IDRX (Indonesia)</option>
+                <option value="wMXN">wMXN (Mexico)</option>
+                <option value="wCOP">wCOP (Colombia)</option>
+              </select>
+            </label>
+            <label>Emergency Budget (USD₮)
+              <input name="emergencyBudgetUsdt" value="2.00" required>
+            </label>
+          </div>
+          <div class="row2">
+            <label>Heartbeat (sec)
+              <input name="heartbeatIntervalSec" type="number" min="5" value="86400" required>
+            </label>
+            <label>Grace Period (sec)
+              <input name="gracePeriodSec" type="number" min="5" value="3600" required>
+            </label>
+          </div>
+          <div class="row2">
+            <label>Agent Vault Action
+              <select name="agentvaultAction">
+                <option value="read_bill">Read Utility Bill</option>
+                <option value="pause_billing">Pause Subscription</option>
+                <option value="post_notice">Post Care Notice</option>
+              </select>
+            </label>
+            <label>Vault Portal URL (HTTPS)
+              <input name="agentvaultTargetUrl" value="https://portal.example.org/billing">
+            </label>
+          </div>
+          <label>Personal Note
+            <input name="seniorNote" value="Spare key with neighbor in Apt 4B.">
+          </label>
+          <button type="submit" class="sec" style="background:var(--ink);color:#fff;border-color:var(--ink)">Create Guardian Plan</button>
+        </form>
+      </section>
+    </div>
+
+    <section class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:10px">
+        <h2 style="margin:0">Real-Time 7-Step Escalation Audit Log</h2>
+        <span class="sub" id="runMeta">Waiting for escalation run…</span>
+      </div>
+      <ul id="stepsList" class="steps">
+        <li class="step"><div class="step-meta">No execution steps recorded yet. Create a plan and arm a 30s drill to watch all 4 tracks execute live.</div></li>
+      </ul>
+    </section>
+  </main>
+
+  <script>
+    const $ = id => document.getElementById(id);
+    let current = null;
+    let stream = null;
+    let localCountdown = 0;
+
+    function notify(msg, isErr = false) {
+      const el = $('toast');
+      el.textContent = msg;
+      el.className = 'toast show' + (isErr ? ' err' : '');
+      clearTimeout(notify._t);
+      notify._t = setTimeout(() => el.classList.remove('show'), 5000);
+    }
+
+    function fmtMs(ms) {
+      const total = Math.max(0, Math.ceil(ms / 1000));
+      const h = Math.floor(total / 3600);
+      const m = Math.floor((total % 3600) / 60);
+      const s = total % 60;
+      const pad = n => String(n).padStart(2, '0');
+      return h > 0 ? `${pad(h)}:${pad(m)}:${pad(s)}` : `${pad(m)}:${pad(s)}`;
+    }
+
+    function render(snap) {
+      current = snap;
+      const p = snap.plan;
+      localCountdown = snap.countdownMs;
+      $('planTitle').textContent = `${p.senior_name} → ${p.beneficiary_name} (${p.emergency_budget_usdt} USD₮ → ${p.corridor_token})`;
+      const st = $('statusPill');
+      st.textContent = p.status;
+      st.className = 'pill' + (p.status === 'GRACE_WARNING' ? ' warn' : (p.status === 'EXECUTING' || p.status === 'REVOKED' || p.status === 'FAILED') ? ' danger' : '');
+      $('countdown').textContent = (p.status === 'ALIVE' || p.status === 'GRACE_WARNING') ? fmtMs(localCountdown) : p.status;
+      $('planSummary').textContent = p.senior_note || `Beneficiary ${p.beneficiary_address}`;
+      const canAct = p.status === 'ALIVE' || p.status === 'GRACE_WARNING';
+      $('checkinBtn').disabled = !canAct;
+      $('drillBtn').disabled = !canAct;
+      $('previewBtn').disabled = false;
+      $('revokeBtn').disabled = p.status === 'REVOKED' && p.revoke_status === 'confirmed';
+
+      $('runMeta').textContent = snap.run
+        ? `Run ${snap.run.id.slice(0, 8)} · ${snap.run.status.toUpperCase()} (${snap.run.mode})`
+        : 'Plan armed · no missed check-in yet';
+
+      const list = $('stepsList');
+      if (!snap.steps || snap.steps.length === 0) {
+        list.innerHTML = '<li class="step"><div class="step-meta">Plan is healthy. Arm a 30s drill or let the heartbeat expire to trigger the 7-step cross-track pipeline.</div></li>';
+        return;
+      }
+      list.innerHTML = snap.steps.map(s => {
+        const tx = s.tx_hash ? ` · tx <code>${s.tx_hash.slice(0, 14)}…</code>${s.attribution_verified ? ' (ERC-8021 ✓)' : ''}` : '';
+        const err = s.error_message ? `<div style="color:#b91c1c;font-size:0.85rem">Error: ${s.error_message}</div>` : '';
+        const ev = s.evidence ? `<div class="step-meta"><code>${JSON.stringify(s.evidence).slice(0, 220)}</code></div>` : '';
+        return `<li class="step">
+          <div class="step-top"><span>${s.step_name} <small style="color:#4b5d52">[${s.track}]</small></span><span class="badge ${s.status}">${s.status}</span></div>
+          <div class="step-meta">Updated ${new Date(s.updated_at).toLocaleTimeString()}${tx}</div>
+          ${err}${ev}
+        </li>`;
+      }).join('');
+    }
+
+    function subscribe(planId) {
+      if (stream) stream.close();
+      stream = new EventSource(`/api/plans/${planId}/events`);
+      stream.onmessage = ev => render(JSON.parse(ev.data));
+    }
+
+    async function api(path, opts = {}) {
+      const res = await fetch(path, { headers: { 'content-type': 'application/json' }, ...opts });
+      const data = res.status === 204 ? null : await res.json();
+      if (!res.ok) throw new Error(data?.error || `HTTP ${res.status}`);
+      return data;
+    }
+
+    setInterval(() => {
+      if (current && (current.plan.status === 'ALIVE' || current.plan.status === 'GRACE_WARNING')) {
+        localCountdown = Math.max(0, localCountdown - 1000);
+        $('countdown').textContent = fmtMs(localCountdown);
+      }
+    }, 1000);
+
+    $('planForm').addEventListener('submit', async ev => {
+      ev.preventDefault();
+      const fd = new FormData(ev.target);
+      const body = Object.fromEntries(fd.entries());
+      body.heartbeatIntervalSec = Number(body.heartbeatIntervalSec);
+      body.gracePeriodSec = Number(body.gracePeriodSec);
+      if (!body.agentvaultTargetUrl) delete body.agentvaultTargetUrl;
+      try {
+        const snap = await api('/api/plans', { method: 'POST', body: JSON.stringify(body) });
+        render(snap);
+        subscribe(snap.plan.id);
+        notify('Guardian plan created & armed.');
+      } catch (e) { notify(e.message, true); }
+    });
+
+    $('checkinBtn').addEventListener('click', async () => {
+      if (!current) return;
+      try {
+        const snap = await api(`/api/plans/${current.plan.id}/checkin`, { method: 'POST', body: JSON.stringify({ source: 'ui_button' }) });
+        render(snap);
+        notify('Check-in confirmed! Timer reset.');
+      } catch (e) { notify(e.message, true); }
+    });
+
+    $('drillBtn').addEventListener('click', async () => {
+      if (!current) return;
+      try {
+        const snap = await api(`/api/plans/${current.plan.id}/drill`, { method: 'POST', body: JSON.stringify({ heartbeatIntervalSec: 15, gracePeriodSec: 15 }) });
+        render(snap);
+        notify('30s drill armed (15s heartbeat + 15s grace). Wait without checking in to watch automatic escalation.');
+      } catch (e) { notify(e.message, true); }
+    });
+
+    $('previewBtn').addEventListener('click', async () => {
+      if (!current) return;
+      try {
+        const p = current.plan;
+        const data = await api('/api/corridors/preview', { method: 'POST', body: JSON.stringify({ corridorToken: p.corridor_token, emergencyBudgetUsdt: p.emergency_budget_usdt }) });
+        const box = $('fxPreviewBox');
+        box.style.display = 'block';
+        box.innerHTML = `<strong>Textile FX Live Preview:</strong> ${p.emergency_budget_usdt} USD₮ → <code>${data.quote.buyAmount ?? data.quote.reason}</code> (${p.corridor_token} atomic units, status: ${data.quote.status})`;
+      } catch (e) { notify(e.message, true); }
+    });
+
+    $('revokeBtn').addEventListener('click', async () => {
+      if (!current) return;
+      try {
+        const snap = await api(`/api/plans/${current.plan.id}/revoke`, { method: 'POST', body: '{}' });
+        render(snap);
+        notify('Session revoked. No further automated transfers can run.');
+      } catch (e) { notify(e.message, true); }
+    });
+
+    (async () => {
+      try {
+        const meta = await api('/api/meta');
+        $('modePill').textContent = `Mode: ${meta.mode.toUpperCase()} · Chain ${meta.chainId}`;
+        $('attrPill').textContent = `ERC-8021: ${meta.attributionCode}`;
+        const list = await api('/api/plans');
+        if (list.plans.length > 0) {
+          render(list.plans[0]);
+          subscribe(list.plans[0].plan.id);
+        }
+      } catch (e) { notify(e.message, true); }
+    })();
+  </script>
+</body>
+</html>
