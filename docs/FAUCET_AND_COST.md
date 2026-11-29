@@ -20,7 +20,7 @@ node -e 'import("@celo/attribution-tags").then(m=>console.log(m.codeFromRepo("vc
 本仓库已把 fallback 改成这个 slug，`/healthz` 现在返回：
 
 ```json
-{"attributionCode":"celo_b99dfd6dff35"}
+{ "attributionCode": "celo_b99dfd6dff35" }
 ```
 
 报名后如果平台给出**不同的**码，把它写进 `CELO_ATTRIBUTION_CODE` 即可覆盖；
@@ -30,10 +30,10 @@ node -e 'import("@celo/attribution-tags").then(m=>console.log(m.codeFromRepo("vc
 
 两个水龙头（`app.faucetdrops.io`）：
 
-| 水龙头 | 合约 | 单次 | 池子余额 | 状态 |
-|---|---|---|---|---|
-| CELO | `0xe0A88D9408460C097bFC4552B1a4A4055eD23585` | 0.25 CELO | **63.589 CELO** | 池子有钱，但领不出来 |
-| USD₮ | `0x38E18A785B818Ecf8e0E80AA3b4Df1f546c2c654` | 0.10 USD₮ | **0.0052 USD₮** | 池子已空 |
+| 水龙头 | 合约                                         | 单次      | 池子余额        | 状态                 |
+| ------ | -------------------------------------------- | --------- | --------------- | -------------------- |
+| CELO   | `0xe0A88D9408460C097bFC4552B1a4A4055eD23585` | 0.25 CELO | **63.589 CELO** | 池子有钱，但领不出来 |
+| USD₮   | `0x38E18A785B818Ecf8e0E80AA3b4Df1f546c2c654` | 0.10 USD₮ | **0.0052 USD₮** | 池子已空             |
 
 **领取机制**：合约的 `claim(address[])` 带 `OnlyBackend()` 门控（对任意地址 `eth_call` 直接回滚
 `0x6bbaa1c1 = OnlyBackend()`），只能由 faucetdrops 后端 relayer 代发，用户零 gas。
@@ -63,14 +63,14 @@ FAUCET_WALLET_FILE=/root/.stillhere-wallet.json npx tsx scripts/claim-faucet.ts
 关键实测：**Textile FX 最小下单 0.01 USD₮ 就能成交**（`preview` 返回 17.35 wARS），
 所以走廊演示只要 1 美分，不需要 1–2 USD₮。
 
-| 动作 | 需要 | 折合 |
-|---|---|---|
-| ERC-8004 `register()` | ~200k gas | ~0.041 CELO |
-| Textile approve + swap | ~300k gas | ~0.061 CELO |
-| beneficiary `transfer` | ~60k gas | ~0.012 CELO |
-| x402 wellness + dispatch（payTo = 自己） | 2 × ~80k gas + 0.03 USD₮ 自转 | ~0.033 CELO |
-| Altana session grant | ~250k gas | ~0.051 CELO |
-| 走廊本金 | — | **0.01 USD₮** |
+| 动作                                     | 需要                          | 折合          |
+| ---------------------------------------- | ----------------------------- | ------------- |
+| ERC-8004 `register()`                    | ~200k gas                     | ~0.041 CELO   |
+| Textile approve + swap                   | ~300k gas                     | ~0.061 CELO   |
+| beneficiary `transfer`                   | ~60k gas                      | ~0.012 CELO   |
+| x402 wellness + dispatch（payTo = 自己） | 2 × ~80k gas + 0.03 USD₮ 自转 | ~0.033 CELO   |
+| Altana session grant                     | ~250k gas                     | ~0.051 CELO   |
+| 走廊本金                                 | —                             | **0.01 USD₮** |
 
 合计 ≈ **0.2 CELO + 0.01 USD₮ ≈ $0.02**（CELO = $0.058）。
 
@@ -83,7 +83,7 @@ USD₮ 可以用这 0.3 CELO 在 Celo DEX 上换出 ~0.01 USD₮。
 0x39F27EAd0C8CA18A320bA11eD1dCAA8a651E7c9b
 ```
 
-当前余额：0 CELO / 0 USD₮。
+当前余额：见第 6 节（2026-11-29 已注资 7.546 CELO）。
 
 ## 4. 三种可选方案（按成本从低到高）
 
@@ -99,3 +99,26 @@ USD₮ 可以用这 0.3 CELO 在 Celo DEX 上换出 ~0.01 USD₮。
 - `/.well-known/agent-registration.json` 已可公网访问，报名时可直接填这个 URI。
 - 只要拿到 `CELO_ATTRIBUTION_CODE` 确认值 + 一点点 gas，`register:erc8004` 与 `setup:altana`
   两条命令就能把 4 个强制门槛补齐。
+
+---
+
+## 6. 实际注资记录（2026-11-29，已完成）
+
+faucet relayer 长期缺 gas（见第 3 节错误串），因此改走**自有资产跨链注资**，不依赖主办方。
+
+| 项          | 值                                                                                                    |
+| ----------- | ----------------------------------------------------------------------------------------------------- |
+| 源资产      | Solana USDT（SPL `Es9vMFrza…nwNYB`）                                                                  |
+| 源钱包      | `62uyQAn6hLfnjGfdpq5EYvR38MLoNLSpD5ZiMwYP8hEr`（私钥 `/root/.secrets/sol-main-wallet-20261118.json`） |
+| 跨链路由    | LiFi → Layerswap（Solana → Celo，约 10s）                                                             |
+| 支出        | 0.500000 USDT（其中 LiFi 固定费 0.00125 + Layerswap 费 0.062549）                                     |
+| 到账        | **7.546297743 CELO** → 项目钱包 `0x39F27EAd0C8CA18A320bA11eD1dCAA8a651E7c9b`                          |
+| Solana 交易 | `4KTA5QmUw6FqLEzUDL7REgffX4y8H8w16MB9WtTDFqbEvabd3tPEzxcxBjMypB7DRj8xuawb3jV771UbWPJX3F6U`            |
+| 成本        | ≈ $0.50（其中过桥损耗 ≈ $0.064）                                                                      |
+
+注资后项目钱包余额 ≈ **7.55 CELO（≈$0.44）**，相对全流程所需的 ~0.2 CELO 有 ~37 倍冗余，
+足以覆盖 ERC-8004 注册、Altana 会话授权、x402 结算、beneficiary 转账，以及若干次失败重试。
+
+复现脚本：`/root/bridge_sol_to_celo.py`（`--send` 才广播；默认干跑并逐条校验指令：
+fee payer 必须是本钱包、所有 Token 指令必须同 mint 且合计扣款等于指定金额、禁止 ALT 查表、
+收款地址必须等于项目钱包）。
