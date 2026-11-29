@@ -34,11 +34,11 @@
 
     <div class="topbar-spacer"></div>
 
-    <nav class="nav" role="tablist" aria-label="页面导航">
-      <button role="tab" data-page="guardian" aria-selected="true">守护台</button>
-      <button role="tab" data-page="timeline" aria-selected="false">时间线</button>
-      <button role="tab" data-page="family" aria-selected="false">家属视角</button>
-      <button role="tab" data-page="scenes" aria-selected="false">适用场景</button>
+    <nav class="nav" id="mainNav" role="tablist" aria-label="页面导航">
+      <button role="tab" data-page="guardian" aria-selected="true" aria-controls="page-guardian">守护台</button>
+      <button role="tab" data-page="timeline" aria-selected="false" aria-controls="page-timeline">时间线</button>
+      <button role="tab" data-page="family" aria-selected="false" aria-controls="page-family">家属视角</button>
+      <button role="tab" data-page="scenes" aria-selected="false" aria-controls="page-scenes">适用场景</button>
     </nav>
 
     <span id="modeChip" class="chip plain">连接中…</span>
@@ -126,7 +126,8 @@
                 </label>
               </div>
               <label class="field"><span>受益人 Celo 地址</span>
-                <input name="beneficiaryAddress" value="0x1111111111111111111111111111111111111111" required>
+                <input name="beneficiaryAddress" value="0x1111111111111111111111111111111111111111" required
+                       pattern="^0x[a-fA-F0-9]{40}$" spellcheck="false" autocomplete="off">
               </label>
               <div class="row-2">
                 <label class="field"><span>本地稳定币通道</span>
@@ -140,7 +141,7 @@
                   </select>
                 </label>
                 <label class="field"><span>应急预算（USD₮）</span>
-                  <input name="emergencyBudgetUsdt" value="2.00" required>
+                  <input name="emergencyBudgetUsdt" value="2.00" required inputmode="decimal" autocomplete="off">
                 </label>
               </div>
               <div class="row-2">

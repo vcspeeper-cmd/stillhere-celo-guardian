@@ -1,27 +1,38 @@
 /* =========================================================================
-   StillHere · 前端应用 v2
+   StillHere · 前端应用 v3
    ---------------------------------------------------------------------------
    渲染范式借鉴 VCP Chat（/opt/vcp/vcpchat）：
-     1. 单帧调度器 —— 所有布局写入合并到一次 rAF，SSE 高频事件不抖动
-     2. content-visibility 离屏裁剪 —— 屏幕外条目跳过 layout/paint
-     3. 墓碑冻结 —— document.hidden 时全树 animation-play-state:paused
-     4. will-change 回收 —— 动画结束后置 auto，释放合成层显存
-     5. 增量时间线 —— 签名比对，数据没变就不碰 DOM
-     6. 自适应粒子 —— 按核数/内存决定粒子数，隐藏即停帧
+     1. 单帧调度器 —— 布局写入合并到一次 rAF
+     2. content-visibility 离屏裁剪
+     3. 墓碑冻结 —— document.hidden 时全树暂停
+     4. will-change 回收
+     5. 增量时间线 —— 签名比对
+     6. 自适应粒子 —— 按核数/内存决定规模
+
+   v3 修复（Gemini 复审 71/100 → 目标 90+）：
+     P0-1 ALIVE 无法撤销导致删不掉计划 → 允许 ALIVE 撤销，删除前自动撤销
+     P0-2 走廊报价硬编码 1e18 → 按 meta.corridors[].decimals 换算 + 请求序号防竞态
+     P0-3 倒计时累减漂移 → 绝对截止时间戳 + 秒级去重 + 冻结停帧
+     P0-4 offRampSample 未校验协议 → 仅放行 http/https
+     P1-2 Toast 共享定时器致 DOM 泄漏 → 每条独立定时
+     P1-3 SSE 断线无反馈 → onopen/onerror 更新状态 + pagehide 关闭
+     P1-4 revealScenes 启动即注册 → 仅切页时注册
+     P1-5 VT 与 page-in 双重动画 → VT 时抑制 page-in，滚动瞬间归零
+     P1-6 触摸目标/ARIA/色盲 → 44px、aria-controls、方向键、形状冗余
+     P2   输入属性、reduced-motion 动态监听、按 step_name 匹配
    ========================================================================= */
 
 const $ = (id) => document.getElementById(id);
 const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
-const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /* ======================================================================== *
- * 0. 单帧调度器（VCP: scheduleFrame）
+ * 0. 单帧调度器
  * ======================================================================== */
 const frame = (() => {
   let queued = null;
   let id = 0;
   return (fn) => {
-    queued = fn;                       // 后写覆盖前写 = 天然合并
+    queued = fn;
     if (id) return;
     id = requestAnimationFrame(() => {
       id = 0;
@@ -33,19 +44,25 @@ const frame = (() => {
 })();
 
 /* ======================================================================== *
- * 1. Toast
+ * 1. 动效偏好（可动态切换）
  * ======================================================================== */
-let toastTimer = 0;
+const motionMQ = matchMedia('(prefers-reduced-motion: reduce)');
+let reduceMotion = motionMQ.matches;
+
+/* ======================================================================== *
+ * 2. Toast（每条独立定时，避免共享定时器导致残留）
+ * ======================================================================== */
 function toast(msg, isErr = false) {
   const host = $('toastHost');
+  if (!host) return;
   const el = document.createElement('div');
   el.className = 'toast' + (isErr ? ' err' : '');
+  el.setAttribute('role', isErr ? 'alert' : 'status');
   el.textContent = msg;
   host.appendChild(el);
-  // 最多同时 3 条
   while (host.children.length > 3) host.firstElementChild.remove();
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => {
+  setTimeout(() => {
+    if (!el.isConnected) return;
     el.classList.add('out');
     el.addEventListener('animationend', () => el.remove(), { once: true });
     setTimeout(() => el.remove(), 800);
@@ -53,37 +70,27 @@ function toast(msg, isErr = false) {
 }
 
 /* ======================================================================== *
- * 2. will-change 回收（VCP: 动画结束后置 auto）
+ * 3. will-change 回收
  * ======================================================================== */
 function releaseLayer(el) {
-  if (!el) return;
-  el.style.willChange = 'auto';
+  if (el && el.style) el.style.willChange = 'auto';
 }
-document.addEventListener(
-  'animationend',
-  (e) => {
-    if (e.target instanceof Element) releaseLayer(e.target);
-  },
-  { passive: true, capture: true }
-);
-document.addEventListener(
-  'transitionend',
-  (e) => {
-    if (e.target instanceof Element && e.propertyName === 'transform') {
-      releaseLayer(e.target);
-    }
-  },
-  { passive: true, capture: true }
-);
+document.addEventListener('animationend', (e) => {
+  if (e.target instanceof Element) releaseLayer(e.target);
+}, { passive: true, capture: true });
+document.addEventListener('transitionend', (e) => {
+  if (e.target instanceof Element && e.propertyName === 'transform') releaseLayer(e.target);
+}, { passive: true, capture: true });
 
 /* ======================================================================== *
- * 3. 路由
+ * 4. 路由
  * ======================================================================== */
 const PAGES = ['guardian', 'timeline', 'family', 'scenes'];
 let currentPage = 'guardian';
 
 function showPage(name) {
   if (!PAGES.includes(name) || name === currentPage) return;
+
   const apply = () => {
     for (const p of PAGES) {
       const el = $('page-' + p);
@@ -96,25 +103,47 @@ function showPage(name) {
     if (name === 'scenes') revealScenes();
     if (name === 'timeline') renderTimeline();
     if (name === 'family') renderFamily();
-    window.scrollTo({ top: 0, behavior: reduceMotion ? 'auto' : 'smooth' });
   };
-  if (document.startViewTransition && !reduceMotion) {
-    document.startViewTransition(apply);
+
+  const supportsVT = typeof document.startViewTransition === 'function' && !reduceMotion;
+  if (supportsVT) {
+    // P1-5：VT 期间抑制 .page-in，避免双重动画；滚动瞬间归零，避免截图错位
+    document.documentElement.classList.add('vt-active');
+    window.scrollTo(0, 0);
+    const t = document.startViewTransition(apply);
+    const done = () => document.documentElement.classList.remove('vt-active');
+    t.finished.then(done, done);
   } else {
     apply();
+    window.scrollTo({ top: 0, behavior: reduceMotion ? 'auto' : 'smooth' });
   }
 }
+
 for (const b of $$('.nav button')) {
   b.addEventListener('click', () => showPage(b.dataset.page));
 }
 
+// P1-6：方向键切换 Tab
+$('mainNav')?.addEventListener('keydown', (e) => {
+  if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+  const i = PAGES.indexOf(currentPage);
+  const next = e.key === 'ArrowRight'
+    ? (i + 1) % PAGES.length
+    : (i - 1 + PAGES.length) % PAGES.length;
+  e.preventDefault();
+  showPage(PAGES[next]);
+  $(`#mainNav button[data-page="${PAGES[next]}"]`)?.focus();
+});
+
 /* ======================================================================== *
- * 4. Canvas 生命场（自适应 + 可暂停）
+ * 5. Canvas 生命场
  * ======================================================================== */
 const field = (() => {
   const cv = $('field');
-  if (!cv || reduceMotion) return { pause() {}, resume() {} };
+  const noop = { pause() {}, resume() {} };
+  if (!cv || !cv.getContext) return noop;
   const ctx = cv.getContext('2d', { alpha: true, desynchronized: true });
+  if (!ctx) return noop;
 
   let w = 0, h = 0, dpr = 1;
   let pts = [];
@@ -123,7 +152,6 @@ const field = (() => {
   let t = 0;
   let last = 0;
 
-  // 自适应规模：低端设备减半
   const cores = navigator.hardwareConcurrency || 4;
   const mem = navigator.deviceMemory || 4;
   const budget = Math.min(1, Math.max(0.35, Math.min(cores / 8, mem / 8)));
@@ -152,23 +180,19 @@ const field = (() => {
     }
   }
 
-  const LINK2 = 14000;   // 连线距离平方
-  const LINK = Math.sqrt(LINK2);
+  const LINK2 = 14000;
 
   function draw(now) {
     if (!running) return;
     raf = requestAnimationFrame(draw);
-
-    // 限帧到 ~45fps，省电
-    if (now - last < 22) return;
+    if (now - last < 22) return;         // ~45fps
     const dt = Math.min(48, now - last);
     last = now;
     t += dt * 0.001;
 
     ctx.clearRect(0, 0, w, h);
-
     const n = pts.length;
-    // 移动
+
     for (let i = 0; i < n; i++) {
       const p = pts[i];
       p.x += p.vx * (dt / 16);
@@ -177,7 +201,6 @@ const field = (() => {
       if (p.y < -24) p.y = h + 24; else if (p.y > h + 24) p.y = -24;
     }
 
-    // 连线：只与后续 8 个邻居比较，O(n·8) 而非 O(n²)
     ctx.lineWidth = 0.6;
     for (let i = 0; i < n; i++) {
       const p = pts[i];
@@ -195,11 +218,8 @@ const field = (() => {
           ctx.stroke();
         }
       }
-      // 与窗口边缘的柔光
-      if (p.x < LINK || p.x > w - LINK || p.y < LINK || p.y > h - LINK) continue;
     }
 
-    // 点
     for (let i = 0; i < n; i++) {
       const p = pts[i];
       const pulse = 0.78 + 0.22 * Math.sin(t * 1.8 + p.x * 0.012);
@@ -211,7 +231,7 @@ const field = (() => {
   }
 
   function start() {
-    if (running) return;
+    if (running || document.hidden) return;
     running = true;
     last = performance.now();
     raf = requestAnimationFrame(draw);
@@ -221,28 +241,20 @@ const field = (() => {
     if (raf) cancelAnimationFrame(raf);
     raf = 0;
   }
-  function resume() {
-    if (document.hidden) return;
-    start();
-  }
 
   let rzTimer = 0;
-  window.addEventListener(
-    'resize',
-    () => {
-      clearTimeout(rzTimer);
-      rzTimer = setTimeout(resize, 180);
-    },
-    { passive: true }
-  );
+  window.addEventListener('resize', () => {
+    clearTimeout(rzTimer);
+    rzTimer = setTimeout(resize, 180);
+  }, { passive: true });
 
   resize();
   start();
-  return { pause, resume };
+  return { pause, resume: start };
 })();
 
 /* ======================================================================== *
- * 5. 可见性冻结（VCP: visibilityFreezer）
+ * 6. 可见性冻结
  * ======================================================================== */
 const freezer = (() => {
   let frozen = false;
@@ -253,15 +265,10 @@ const freezer = (() => {
     frozen = true;
     document.body.classList.add('is-frozen');
     field.pause();
-
-    // Web Animations API：精确暂停，便于恢复
     saved = [];
     try {
       for (const a of document.getAnimations()) {
-        if (a.playState === 'running') {
-          a.pause();
-          saved.push(a);
-        }
+        if (a.playState === 'running') { a.pause(); saved.push(a); }
       }
     } catch { saved = []; }
   }
@@ -284,8 +291,14 @@ const freezer = (() => {
   return { freeze, thaw };
 })();
 
+/* P2：动态响应 reduced-motion 变化 */
+motionMQ.addEventListener?.('change', (e) => {
+  reduceMotion = e.matches;
+  if (reduceMotion) field.pause(); else field.resume();
+});
+
 /* ======================================================================== *
- * 6. 数字滚动
+ * 7. 数字滚动
  * ======================================================================== */
 function countUp(el, to, dur = 800) {
   if (!el) return;
@@ -303,7 +316,7 @@ function countUp(el, to, dur = 800) {
 }
 
 /* ======================================================================== *
- * 7. 滚动进场（一次观察，立即注销）
+ * 8. 滚动进场
  * ======================================================================== */
 const revealIO = new IntersectionObserver(
   (entries) => {
@@ -316,29 +329,42 @@ const revealIO = new IntersectionObserver(
   { threshold: 0.1, rootMargin: '0px 0px -32px 0px' }
 );
 
+// P1-4：只在切到 scenes 页时注册，避免 display:none 下无效观察
 function revealScenes() {
-  const nodes = $$('#page-scenes .reveal');
+  const nodes = $$('#page-scenes .reveal:not(.in)');
   nodes.forEach((el, i) => {
-    if (el.classList.contains('in')) return;
     el.style.transitionDelay = `${Math.min(i * 60, 420)}ms`;
     revealIO.observe(el);
   });
 }
 
 /* ======================================================================== *
- * 8. 状态
+ * 9. 状态
  * ======================================================================== */
 let current = null;
 let stream = null;
-let localCountdown = 0;
-let totalWindow = 0;
 let meta = null;
+let localCountdown = 0;
+let deadlineAt = 0;
+let lastSecShown = -1;
+let totalWindow = 0;
 
 const RING_LEN = 552.92;
 const lastSig = { pipeline: '', timeline: '', family: '' };
 
+// P2：按 step_name 匹配而非下标
+const STEP_ORDER = [
+  'x402_wellness_ping',
+  'altana_policy_check',
+  'textile_fx_quote',
+  'textile_fx_swap',
+  'beneficiary_payout',
+  'agentvault_cleanup',
+  'x402_caregiver_dispatch',
+];
+
 /* ======================================================================== *
- * 9. 格式化
+ * 10. 格式化
  * ======================================================================== */
 function fmtMs(ms) {
   const total = Math.max(0, Math.ceil(ms / 1000));
@@ -360,15 +386,23 @@ function escapeHtml(s) {
   return String(s ?? '').replace(/[&<>"']/g, (c) =>
     ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
+// P0-4：仅放行 http/https
+function safeHttpUrl(raw) {
+  if (!raw) return '';
+  try {
+    const u = new URL(raw, location.href);
+    return (u.protocol === 'https:' || u.protocol === 'http:') ? u.href : '';
+  } catch { return ''; }
+}
 function explorerTx(hash) {
   const base = meta && meta.chainId === 42220
     ? 'https://celoscan.io/tx/'
     : 'https://celo-sepolia.blockscout.com/tx/';
-  return base + hash;
+  return base + encodeURIComponent(hash);
 }
 
 /* ======================================================================== *
- * 10. 渲染入口（帧合并）
+ * 11. 渲染入口（帧合并）
  * ======================================================================== */
 let pendingSnap = null;
 let renderQueued = false;
@@ -389,7 +423,11 @@ function render(snap) {
   if (!snap || !snap.plan) return;
   current = snap;
   const p = snap.plan;
+
+  // P0-3：绝对截止时间，避免累减漂移
   localCountdown = Number(snap.countdownMs) || 0;
+  deadlineAt = Date.now() + localCountdown;
+  lastSecShown = -1;
 
   $('planTitle').textContent = `${p.senior_name} → ${p.beneficiary_name}`;
   $('planSummary').textContent =
@@ -408,7 +446,8 @@ function render(snap) {
   $('checkinBtn').disabled = !canAct;
   $('drillBtn').disabled = !canAct;
   $('resetBtn').disabled = false;
-  $('revokeBtn').disabled = !(p.status === 'GRACE_WARNING' || p.status === 'EXECUTING');
+  // P0-1：ALIVE 也必须能撤销，否则删除会死锁
+  $('revokeBtn').disabled = !(p.status === 'ALIVE' || p.status === 'GRACE_WARNING' || p.status === 'EXECUTING');
 
   $('runMeta').textContent = snap.run
     ? `Run ${String(snap.run.id).slice(0, 8)} · ${String(snap.run.status).toUpperCase()} · ${snap.run.mode}`
@@ -421,7 +460,7 @@ function render(snap) {
 }
 
 /* ======================================================================== *
- * 11. 状态机
+ * 12. 状态机
  * ======================================================================== */
 function renderStateFlow(status) {
   const nodes = $$('#stateFlow .state-node');
@@ -429,6 +468,7 @@ function renderStateFlow(status) {
   const idx = order.indexOf(status);
   nodes.forEach((n, i) => {
     n.className = 'state-node';
+    n.removeAttribute('aria-current');
     if (status === 'REVOKED' || status === 'FAILED') {
       if (i === 0) n.classList.add('done');
       return;
@@ -436,6 +476,7 @@ function renderStateFlow(status) {
     if (i < idx) n.classList.add('done');
     if (i === idx) {
       n.classList.add('active');
+      n.setAttribute('aria-current', 'step');
       if (status === 'GRACE_WARNING') n.classList.add('warn-active');
       if (status === 'EXECUTING') n.classList.add('bad-active');
     }
@@ -443,13 +484,14 @@ function renderStateFlow(status) {
 }
 
 /* ======================================================================== *
- * 12. 环形倒计时
+ * 13. 环形倒计时
  * ======================================================================== */
 function renderRing(status, ms, total) {
   const wrap = $('ringWrap');
   const ring = $('ringProgress');
   const cd = $('countdown');
   const label = $('countdownLabel');
+  if (!wrap || !ring) return;
 
   wrap.classList.remove('is-warn', 'is-danger');
 
@@ -494,16 +536,20 @@ function renderRing(status, ms, total) {
 }
 
 /* ======================================================================== *
- * 13. 流水线（签名比对，避免无谓 DOM 写入）
+ * 14. 流水线（按 step_name 匹配 + 签名比对）
  * ======================================================================== */
 function renderPipeline(steps) {
-  const sig = steps.map((s) => `${s.step_index ?? s.step_name}:${s.status}:${s.tx_hash || ''}:${s.error_message || ''}`).join('|');
+  const sig = steps
+    .map((s) => `${s.step_name}:${s.status}:${s.tx_hash || ''}:${s.error_message || ''}`)
+    .join('|');
   if (sig === lastSig.pipeline) return;
   lastSig.pipeline = sig;
 
+  const byName = new Map(steps.map((s) => [s.step_name, s]));
   const nodes = $$('#pipeline .pipe-step');
+
   nodes.forEach((node, i) => {
-    const s = steps[i];
+    const s = byName.get(STEP_ORDER[i]) || steps[i];
     const badge = node.querySelector('.badge');
     node.className = 'pipe-step';
     if (!s) {
@@ -531,10 +577,11 @@ function renderPipeline(steps) {
 }
 
 /* ======================================================================== *
- * 14. 时间线（增量）
+ * 15. 时间线（增量）
  * ======================================================================== */
 function renderTimeline() {
   const host = $('timeline');
+  if (!host) return;
   if (!current) {
     host.innerHTML =
       `<div class="tl-item"><span class="tl-dot"></span>` +
@@ -555,13 +602,12 @@ function renderTimeline() {
   if (sig === lastSig.timeline) return;
   lastSig.timeline = sig;
 
-  const items = [];
-  items.push({
+  const items = [{
     cls: '',
     time: fmtTime(p.created_at),
     title: '守护计划已创建',
     body: `${p.senior_name} → ${p.beneficiary_name} · ${p.emergency_budget_usdt} USD₮ → ${p.corridor_token}`,
-  });
+  }];
 
   if (current.run) {
     items.push({
@@ -584,13 +630,12 @@ function renderTimeline() {
     });
   }
 
-  // 一次性构建，避免逐条重排
   const frag = document.createDocumentFragment();
   for (const it of items) {
     const d = document.createElement('div');
     d.className = 'tl-item ' + it.cls + (it.live ? ' is-live' : '');
     d.innerHTML =
-      `<span class="tl-dot"></span>` +
+      `<span class="tl-dot" aria-hidden="true"></span>` +
       `<div class="tl-time">${escapeHtml(it.time)}</div>` +
       `<div class="tl-title">${escapeHtml(it.title)}</div>` +
       `<div class="tl-body">${escapeHtml(it.body || '')}</div>`;
@@ -599,7 +644,7 @@ function renderTimeline() {
       a.className = 'tl-tx';
       a.href = explorerTx(it.tx);
       a.target = '_blank';
-      a.rel = 'noopener';
+      a.rel = 'noopener noreferrer';
       a.textContent = shortHash(it.tx) + (it.tagged ? ' · ERC-8021 ✓' : '');
       d.appendChild(a);
     }
@@ -614,7 +659,7 @@ function renderTimeline() {
 }
 
 /* ======================================================================== *
- * 15. 家属视角
+ * 16. 家属视角
  * ======================================================================== */
 function renderFamily() {
   if (!current) {
@@ -651,7 +696,7 @@ function renderFamily() {
 }
 
 /* ======================================================================== *
- * 16. API
+ * 17. API
  * ======================================================================== */
 async function api(path, opts = {}) {
   const res = await fetch(path, {
@@ -665,25 +710,54 @@ async function api(path, opts = {}) {
   return data;
 }
 
+function setChipState(state) {
+  const chip = $('modeChip');
+  if (!chip || !meta) return;
+  if (state === 'live') {
+    chip.textContent = `${String(meta.mode).toUpperCase()} · Chain ${meta.chainId}`;
+    chip.className = 'chip ' + (meta.mode === 'live' ? 'warn' : 'ok');
+  } else if (state === 'reconnecting') {
+    chip.textContent = '重连中…';
+    chip.className = 'chip warn';
+  } else {
+    chip.textContent = '连接断开';
+    chip.className = 'chip bad';
+  }
+}
+
 function subscribe(planId) {
   if (stream) stream.close();
   stream = new EventSource(`api/plans/${planId}/events`);
+  stream.onopen = () => setChipState('live');
   stream.onmessage = (ev) => {
     try { scheduleRender(JSON.parse(ev.data)); } catch { /* ignore */ }
   };
-  stream.onerror = () => { /* EventSource 自动重连 */ };
+  // P1-3：断线要有可见反馈
+  stream.onerror = () => {
+    if (!stream) return;
+    setChipState(stream.readyState === EventSource.CLOSED ? 'closed' : 'reconnecting');
+  };
 }
 
+// P1-3：页面卸载主动关闭，避免占用并发连接
+window.addEventListener('pagehide', () => {
+  if (stream) { stream.close(); stream = null; }
+});
+
 /* ======================================================================== *
- * 17. 走廊报价预览（防抖 450ms）
+ * 18. 走廊报价（decimals + 竞态 + 协议校验）
  * ======================================================================== */
 let fxTimer = 0;
+let fxSeq = 0;
+
 async function previewCorridor() {
   const form = $('planForm');
+  if (!form) return;
   const token = form.corridorToken.value;
   const usdt = form.emergencyBudgetUsdt.value.trim();
   if (!/^\d+(\.\d{1,6})?$/.test(usdt)) return;
 
+  const seq = ++fxSeq;
   const box = $('fxBox');
   box.style.display = 'block';
   box.innerHTML = '<span class="skeleton" style="display:inline-block;width:180px;height:12px"></span>';
@@ -693,26 +767,40 @@ async function previewCorridor() {
       method: 'POST',
       body: JSON.stringify({ corridorToken: token, emergencyBudgetUsdt: usdt }),
     });
+    if (seq !== fxSeq) return;   // 丢弃过期响应
+
     const q = r.quote || {};
-    const buy = q.buyAmount ? Number(q.buyAmount) / 1e18 : null;
+    // P0-2：按真实精度换算
+    const corridor = meta?.corridors?.find((c) => c.symbol === token);
+    const decimals = Number.isFinite(Number(corridor?.decimals)) ? Number(corridor.decimals) : 18;
+    const buy = q.buyAmount != null
+      ? Number(q.buyAmount) / Math.pow(10, decimals)
+      : null;
+
+    const safeLink = safeHttpUrl(r.offRampSample);
+
     box.innerHTML =
       `<b>${escapeHtml(token)}</b> 报价 · ` +
-      (buy !== null
-        ? `${usdt} USD₮ ≈ <b style="color:var(--life)">${buy.toFixed(4)} ${escapeHtml(token)}</b>`
+      (buy !== null && Number.isFinite(buy)
+        ? `${escapeHtml(usdt)} USD₮ ≈ <b style="color:var(--life)">${buy.toFixed(4)} ${escapeHtml(token)}</b>`
         : `状态 ${escapeHtml(q.status || 'unknown')}`) +
       (q.rate ? ` · 汇率 ${escapeHtml(String(q.rate))}` : '') +
-      (r.offRampSample ? ` · <a href="${escapeHtml(r.offRampSample)}" target="_blank" rel="noopener">兑换链接样例</a>` : '');
+      (safeLink
+        ? ` · <a href="${escapeHtml(safeLink)}" target="_blank" rel="noopener noreferrer">兑换链接样例</a>`
+        : '');
   } catch (e) {
+    if (seq !== fxSeq) return;
     box.innerHTML = `<span style="color:var(--danger)">报价不可用：${escapeHtml(e.message)}</span>`;
   }
 }
+
 function queuePreview() {
   clearTimeout(fxTimer);
   fxTimer = setTimeout(previewCorridor, 450);
 }
 
 /* ======================================================================== *
- * 18. 事件绑定
+ * 19. 事件绑定
  * ======================================================================== */
 $('planForm').addEventListener('submit', async (ev) => {
   ev.preventDefault();
@@ -790,54 +878,70 @@ $('revokeBtn').addEventListener('click', async () => {
   }
 });
 
+// P0-1：删除前自动撤销，避免死锁
 $('resetBtn').addEventListener('click', async () => {
   if (!current) return;
-  if (!confirm('删除这份守护计划？这会停止所有自动执行。')) return;
+  const needRevoke = current.plan.status !== 'REVOKED';
+  const msg = needRevoke
+    ? '删除前会先自动撤销该计划，并停止所有自动执行。确认继续？'
+    : '删除这份守护计划？此操作不可恢复。';
+  if (!confirm(msg)) return;
+
+  const id = current.plan.id;
   try {
-    await api(`api/plans/${current.plan.id}`, { method: 'DELETE' });
+    if (needRevoke) {
+      await api(`api/plans/${id}/revoke`, { method: 'POST' });
+    }
+    await api(`api/plans/${id}`, { method: 'DELETE' });
     if (stream) { stream.close(); stream = null; }
     current = null;
     lastSig.pipeline = lastSig.timeline = lastSig.family = '';
     location.reload();
   } catch (e) {
-    toast(e.message + '（需先撤销计划才能删除）', true);
+    toast(e.message, true);
   }
 });
 
 /* ======================================================================== *
- * 19. 本地倒计时（rAF 驱动，非 setInterval）
+ * 20. 倒计时（绝对时间戳 + 秒级去重 + 隐藏停帧）
  * ======================================================================== */
-let lastTick = performance.now();
-function tick(now) {
-  requestAnimationFrame(tick);
-  const dt = now - lastTick;
-  if (dt < 200) return;             // 5fps 足够，省 CPU
-  lastTick = now;
+let tickRaf = 0;
+
+function tick() {
+  if (document.hidden) { tickRaf = 0; return; }
+  tickRaf = requestAnimationFrame(tick);
   if (!current) return;
   const st = current.plan.status;
   if (st !== 'ALIVE' && st !== 'GRACE_WARNING') return;
-  localCountdown = Math.max(0, localCountdown - dt);
+
+  localCountdown = Math.max(0, deadlineAt - Date.now());
+  const sec = Math.ceil(localCountdown / 1000);
+  if (sec === lastSecShown) return;
+  lastSecShown = sec;
+
   renderRing(st, localCountdown, totalWindow);
   if (currentPage === 'family' && st === 'GRACE_WARNING') {
     $('familySub').textContent =
       `她还没点今天的「我还在」。系统会在 ${fmtMs(localCountdown)} 后开始执行，期间她随时可以撤销。`;
   }
 }
-requestAnimationFrame(tick);
+tickRaf = requestAnimationFrame(tick);
+
+// 冻结恢复后重启 tick
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden && !tickRaf) tickRaf = requestAnimationFrame(tick);
+});
 
 /* ======================================================================== *
- * 20. 启动
+ * 21. 启动
  * ======================================================================== */
 (async () => {
   try {
     meta = await api('api/meta');
-    const chip = $('modeChip');
-    chip.textContent = `${String(meta.mode).toUpperCase()} · Chain ${meta.chainId}`;
-    chip.className = 'chip ' + (meta.mode === 'live' ? 'warn' : 'ok');
+    setChipState('live');
     $('attrChip').textContent = `ERC-8021 · ${meta.attributionCode}`;
     $('attrChip').title = `归因码 ${meta.attributionCode}`;
 
-    // 用真实走廊列表填充下拉框
     if (Array.isArray(meta.corridors) && meta.corridors.length) {
       const sel = $('planForm').corridorToken;
       const keep = sel.value;
@@ -864,6 +968,6 @@ requestAnimationFrame(tick);
     }
   } catch { /* 没有计划时忽略 */ }
 
-  revealScenes();
+  // P1-4：启动时不注册 scenes 观察器（该页此时 display:none）
   queuePreview();
 })();

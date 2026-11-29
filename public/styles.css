@@ -967,3 +967,229 @@ main { contain: layout style; }
   .aurora { display: none; }
   .topbar { backdrop-filter: none; -webkit-backdrop-filter: none; background: var(--ink-1); }
 }
+
+/* =========================================================================
+   24. 响应式修正：移动端顶栏两行布局
+   ========================================================================= */
+.brand-text {
+  overflow: hidden;
+}
+.brand-text b,
+.brand-text span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+@media (max-width: 880px) {
+  .topbar {
+    flex-wrap: wrap;
+    row-gap: 8px;
+    padding: 10px 14px;
+  }
+  .brand { order: 1; flex: 1 1 auto; min-width: 0; }
+  #modeChip { order: 2; }
+  #attrChip { order: 2; }
+  .nav { order: 3; flex: 1 1 100%; }
+  .topbar-spacer { display: none; }
+  .brand-text span { display: none; }
+}
+
+@media (max-width: 560px) {
+  #attrChip { display: none; }
+  .brand-text b { font-size: 1rem; }
+  .brand-mark { width: 32px; height: 32px; }
+  .nav button { padding: 6px 12px; }
+  main { padding-top: 14px; }
+  .card { padding: 16px; border-radius: var(--r-md); }
+  .pulse-stage { min-height: 280px; }
+  .big-checkin { min-height: 96px; border-radius: var(--r-lg); }
+  .family-avatar { width: 104px; }
+  .foot { flex-direction: column; align-items: flex-start; }
+}
+
+/* 触摸目标最小 44px（WCAG 2.5.5） */
+@media (pointer: coarse) {
+  .nav button,
+  .btn {
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+  }
+  .field input,
+  .field select {
+    min-height: 44px;
+  }
+}
+
+/* =========================================================================
+   25. Gemini 复审修复层
+   ========================================================================= */
+
+/* --- 25.1 P1-1：contain:paint 裁掉了 .pipe-step::before 连接竖线 ---
+   paint 会把超出元素边框的内容裁掉，连接线正好在 top:100% 外面。
+   只保留 layout/style，保留绘制溢出。 */
+.card,
+.scene,
+.pipe-step {
+  contain: layout style;
+}
+.stat {
+  contain: layout paint style;
+}
+
+/* --- 25.2 P1-4：content-visibility 与 IntersectionObserver 冲突 ---
+   进场前必须可见（否则 IO 可能迟迟不触发，卡片空白）；
+   进场完成后才启用离屏裁剪。 */
+.scene {
+  content-visibility: visible;
+  contain-intrinsic-size: auto;
+}
+.scene.in {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 240px;
+}
+
+/* --- 25.3 P1-5：View Transitions 与 page-in 双重动画 --- */
+html.vt-active .page.active {
+  animation: none !important;
+}
+html.vt-active .reveal,
+html.vt-active .scene {
+  transition: none !important;
+}
+
+/* --- 25.4 P1-6：触摸目标与可点击面积 --- */
+.tl-tx {
+  min-height: 36px;
+  padding: 8px 12px;
+}
+@media (pointer: coarse) {
+  .tl-tx { min-height: 44px; }
+  .nav button { min-height: 44px; }
+}
+
+/* --- 25.5 P1-6：色盲冗余 —— 不靠色相单独传达状态 --- */
+.badge.pending::before   { content: "○ "; }
+.badge.running::before   { content: "◐ "; }
+.badge.succeeded::before { content: "✓ "; }
+.badge.failed::before    { content: "✕ "; }
+.badge.skipped::before   { content: "– "; }
+
+.state-node.done::after        { content: " ✓"; opacity: 0.9; }
+.state-node.warn-active::after { content: " ⚠"; }
+.state-node.bad-active::after  { content: " ⚡"; }
+
+/* 时间线圆点用线型区分：实线=正常，虚线=警告，点线=失败 */
+.tl-item.warn .tl-dot { border-style: dashed; }
+.tl-item.bad .tl-dot { border-style: dotted; border-width: 3px; }
+
+/* --- 25.6 P2：color-mix() 兼容兜底（Safari <16.2 / 老 WebView） --- */
+@supports not (background: color-mix(in oklab, red, blue)) {
+  :root {
+    --life-glow: rgba(46, 230, 138, 0.45);
+    --warn-glow: rgba(255, 176, 32, 0.4);
+    --danger-glow: rgba(255, 77, 94, 0.4);
+    --line: #1e2f3d;
+    --line-soft: #16232e;
+  }
+  .topbar { background: rgba(4, 7, 10, 0.88); }
+  .card {
+    background: #0d151c;
+    border-color: #1e2f3d;
+  }
+  .card::before {
+    background: linear-gradient(90deg, transparent, rgba(46, 230, 138, 0.4), transparent);
+  }
+  .chip { background: #0d151c; border-color: #1e2f3d; }
+  .nav { background: #080d12; border-color: #16232e; }
+  .btn { background: #0d151c; border-color: #1e2f3d; }
+  .btn:hover:not(:disabled) { background: #131e27; border-color: #2ee68a; }
+  .field input,
+  .field select { background: #080d12; border-color: #1e2f3d; }
+  .pulse-core {
+    background: #0d151c;
+    border-color: #1e2f3d;
+  }
+  .is-warn .pulse-core,
+  .is-danger .pulse-core { background: #0d151c; }
+  .benefit-card {
+    background: #0d151c;
+    border-color: #1e2f3d;
+  }
+  .scene {
+    background: #0d151c;
+    border-color: #1e2f3d;
+  }
+  .scene-icon {
+    background: #0d151c;
+    border-color: #1e2f3d;
+  }
+  .scene .scene-tag,
+  .badge.running,
+  .badge.succeeded,
+  .badge.failed { background: #0d151c; }
+  .pipe-step.running,
+  .pipe-step.succeeded,
+  .pipe-step.failed { background: #0d151c; }
+  .pipe-step.running { border-color: #4db8ff; }
+  .pipe-step.succeeded { border-color: #2ee68a; }
+  .pipe-step.failed { border-color: #ff4d5e; }
+  .toast {
+    background: rgba(13, 21, 28, 0.96);
+    border-color: #1e2f3d;
+  }
+  .state-node.active { background: #2ee68a; }
+  .state-node.warn-active { background: #ffb020; }
+  .state-node.bad-active { background: #ff4d5e; }
+  .step-plain { background: #080d12; border-color: #16232e; }
+  .tl-tx { background: #0d151c; border-color: #1e2f3d; }
+  .big-checkin {
+    background: #2ee68a;
+    box-shadow: 0 18px 40px -16px rgba(46, 230, 138, 0.45);
+  }
+  .big-checkin:disabled { background: #131e27; }
+  .skeleton { background: #0d151c; }
+}
+
+/* =========================================================================
+   26. 回归修复
+   ========================================================================= */
+
+/* 26.1 流水线只有 7 条，离屏裁剪收益为零，但 content-visibility:auto
+   会让「从未进入视口且无动画」的元素整块空白（full-page 截图/快速滚动可见）。
+   直接关掉，消除风险。 */
+.pipe-step {
+  content-visibility: visible;
+  contain-intrinsic-size: auto;
+}
+
+/* 26.2 卡片标题在窄屏被压成逐字换行：中文必须 keep-all，
+   并允许 chip 换到下一行。 */
+.card h2 {
+  flex-wrap: wrap;
+  row-gap: 6px;
+  word-break: keep-all;
+  overflow-wrap: normal;
+}
+.card h2 > .chip {
+  margin-left: auto;
+}
+@media (max-width: 560px) {
+  .card h2 > .chip {
+    margin-left: 0;
+    font-size: 10px;
+    padding: 3px 8px;
+  }
+}
+
+/* 26.3 移动端流水线：编号与徽章不再挤压名称 */
+@media (max-width: 560px) {
+  .pipe-step {
+    grid-template-columns: 26px 1fr auto;
+    gap: 10px;
+    padding: 10px 12px;
+  }
+  .pipe-step .name { font-size: 0.92rem; }
+  .pipe-step .track-tag { font-size: 9px; }
+  .badge { font-size: 9px; padding: 2px 7px; }
+}
