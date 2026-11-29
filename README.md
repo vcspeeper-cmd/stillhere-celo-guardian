@@ -43,6 +43,36 @@ are in the same document. Textile's RFQ minimum is **1.00 USD₮**; the agent wa
 `0.074459` USD₮, so the swap leg is proven up to Textile's funds gate rather than
 executed on mainnet.
 
+### Live settlement — reproduce it yourself
+
+```bash
+# 1. Quote evidence: live preview across every corridor (read-only, no gas)
+npx tsx scripts/textile_probe.ts
+
+# 2. Raw /rfq/request response — proves the TakerControl signature is accepted
+#    and shows the exact 1.000000 USD₮ RFQ minimum in the 400 body
+npx tsx scripts/rfq_raw.ts
+
+# 3. The tagged mainnet heartbeat (M2)
+node scripts/mainnet_tag.mjs --send
+
+# 4. The tagged mainnet beneficiary payout (M4) — independent wallet, not the agent
+node scripts/mainnet_payout.mjs
+
+# 5. Full Textile path: acquire USDT -> firm RFQ -> approve -> swap -> verify tag -> payout
+#    Refuses to spend gas unless the balance clears Textile's 1.00 USD₮ RFQ minimum.
+npx tsx scripts/textile_live.ts go     # CELO -> USDT leg
+npx tsx scripts/textile_only.ts go     # Textile RFQ -> swap -> payout leg
+
+# 6. Verify any hash's ERC-8021 suffix
+node scripts/verify_tag.mjs
+```
+
+`scripts/textile_only.ts` verifies the ERC-8021 suffix on the swap transaction **before**
+paying the beneficiary, so a tagging failure can never leave funds swapped but
+unattributed. `npm test` covers the same invariants offline (17 tests, including 12 for
+Textile FX with a mock fetcher).
+
 Deployment (systemd + nginx) is documented in [`docs/DEPLOY.md`](docs/DEPLOY.md).
 
 ## Quick Start (Zero-Cost Dry-Run)

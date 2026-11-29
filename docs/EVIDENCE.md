@@ -124,12 +124,17 @@ npx tsx scripts/rfq_raw.ts           # raw /rfq/request response, incl. error bo
 
 ## 4. What is _not_ claimed
 
-- **No mainnet wARS swap.** Textile's RFQ minimum is 1.00 USDT; the agent wallet holds
-  0.074459 USDT (≈ $0.074). The swap leg is therefore demonstrated on Sepolia and the
-  mainnet path is proven up to Textile's funds gate.
-- **The mainnet payout is in USD₮, not wARS.** It is a real tagged ERC-20 transfer to an
-  independent beneficiary wallet — the same `beneficiaryTransfer()` code path the wARS
-  payout uses, just with the token the wallet could actually afford.
+- **M4 is a component test, not the app's full settlement.** It was sent by
+  `scripts/mainnet_payout.mjs` (a standalone script), not by the running app's
+  `beneficiary_payout` step. It proves the payout primitive — a tagged ERC-20 transfer to
+  an independent wallet — works on mainnet. It does **not** prove the app's
+  Altana-session → Textile-swap → payout chain executed end to end on mainnet.
+- **No mainnet wARS swap.** Textile's RFQ minimum is 1.000000 USD₮; the agent wallet holds
+  0.074459 USD₮ (≈ $0.074). `scripts/textile_only.ts` therefore refuses to spend gas at
+  all (preflight check) instead of sending a request Textile will reject with
+  `sellAmount is below the RFQ minimum`. The mainnet path is proven up to that gate.
+- **The mainnet payout is in USD₮, not wARS.** Same `beneficiaryTransfer()` code path the
+  wARS payout uses, just with the token the wallet could actually afford.
 - **Agent Vault is sandbox.** The official API returns sandbox card `av_card_1_number_u7x2k`;
   no real card exists to test against.
 - **Traction is thin.** One builder, one beneficiary, no third-party agent has called

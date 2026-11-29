@@ -44,7 +44,14 @@ const SWAP_ROUTER = "0x5615CDAb10dc425a742d643d949a7F474C01abc4" as const;
 const WCELO = "0x471EcE3750Da237f93B8E339c536989b8978a438" as const;
 const POOL_FEE = 500; // 0.05% USDT/WCELO 池
 const WRAP_CELO = 6_800_000_000_000_000_000n; // 6.8 CELO
-const SELL_USDT = 74_000n;                 // 0.074 USDT
+/**
+ * Textile RFQ 的硬性下限：sellAmount >= 1_000_000 atomic units（= 1.00 USDT，6 位小数）。
+ * 这个数字来自 /rfq/request 的真实 400 响应：
+ *   "sellAmount is below the RFQ minimum (1000000 atomic units)"
+ * 低于它 Textile 直接拒绝，所以脚本在花钱前必须先做前置校验。
+ */
+const RFQ_MIN_SELL_USDT = 1_000_000n;
+const SELL_USDT = RFQ_MIN_SELL_USDT; // 1.00 USDT
 const CORRIDOR = (process.env.CORRIDOR || "wARS") as keyof typeof corridors;
 
 const mode = process.argv[2] || "dry";
@@ -166,10 +173,19 @@ async function main() {
   }
   if (quoted < SELL_USDT) {
     log(
-      `!! 报价 ${formatUnits(quoted, 6)} USDT < 目标 ${formatUnits(
-        SELL_USDT,
+      `!! 报价 ${formatUnits(quoted, 6)} USDT < Textile RFQ 下限 ${formatUnits(
+        RFQ_MIN_SELL_USDT,
         6
-      )} USDT，终止`
+      )} USDT，终止（不花任何 gas）`
+    );
+    log(
+      `   原因：Textile /rfq/request 对 sellAmount < ${RFQ_MIN_SELL_USDT} atomic units ` +
+        `直接返回 400 "sellAmount is below the RFQ minimum"。`
+    );
+    log(
+      `   需要约 ${
+        Number(RFQ_MIN_SELL_USDT) / Math.max(Number(quoted), 1)
+      } 倍的 CELO 才能凑够下限。`
     );
     return;
   }
