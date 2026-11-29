@@ -48,7 +48,7 @@ const MAX=Number(process.argv[2]??40);
       if(!m){ log('probe did not return floor:', probe.status, probe.text.slice(0,160)); }
       else {
         const floor=BigInt(m[1]);
-        const gasLimit=235141n; // estimate 205141 + 30k buffer
+        const gasLimit=215141n; // estimate 205141 + 10k buffer
         const need=floor + gasLimit*f.maxFeePerGas;
         log(`floor=${formatUnits(floor,18)} CELO  bal=${formatUnits(bal,18)}  need=${formatUnits(need,18)}  gap=${formatUnits(need>bal?need-bal:0n,18)}`);
         if(bal>=need){
