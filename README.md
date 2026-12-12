@@ -18,7 +18,9 @@ Inspired by China's viral _"Are You Dead?" (死了么)_ solo-living safety check
 
 ## Live Demo
 
-Public HTTPS instance (dry-run mode — the UI/API never signs anything by itself): **https://shuiyun.us.ci/stillhere/**
+Public HTTPS instance (the web UI is read-only and never signs anything — the guardian
+process holds the keys and does the signing; every mainnet transaction it sent is listed
+below): **https://shuiyun.us.ci/stillhere/**
 Demo walkthrough video: **https://shuiyun.us.ci/stillhere/demo.html**
 
 - Health: `GET /stillhere/healthz`
@@ -27,21 +29,59 @@ Demo walkthrough video: **https://shuiyun.us.ci/stillhere/demo.html**
 
 ### Real on-chain evidence
 
-Every hash, block number, gas figure and decoded ERC-8021 suffix is in
-**[`docs/EVIDENCE.md`](docs/EVIDENCE.md)** — including:
+Every hash below is a **full 32-byte hash, not an abbreviation** — paste it into
+[Celoscan](https://celoscan.io) or `verifyTx()` and it resolves. Gas figures and decoded
+suffixes for all of them are in **[`docs/EVIDENCE.md`](docs/EVIDENCE.md)**.
 
-| Chain            | What                                                              | Hash                                                  |
-| ---------------- | ----------------------------------------------------------------- | ----------------------------------------------------- |
-| Celo **mainnet** | ERC-8004 identity `agentId 10178`, owner = agent wallet           | registry `0x8004A169FB4a3325136EB29fA0ceB6D2e539a432` |
-| Celo **mainnet** | ERC-8021 tag seen on-chain                                        | `0xd7c9d6d8…f5ffcf25`                                 |
-| Celo **mainnet** | **Beneficiary payout** → independent wallet `0xbb76…783f`, tagged | `0xa53f2f5d…1686f566`                                 |
-| Celo Sepolia     | ERC-8004 `agentId 1215` / x402 settlement / Altana `grantSession` | `0x7249ba00…`, `0x8dd4443e…`, `0x2ab59d4f…`           |
+**Celo mainnet — the guardian moved money**
 
-Live Textile FX mainnet RFQ quotes for all six corridors (with real maker-liquidity
-figures, and the honest note that **wMXN has no makers online and wCOP is nearly dry**)
-are in the same document. Textile's RFQ minimum is **1.00 USD₮**; the agent wallet holds
-`0.074459` USD₮, so the swap leg is proven up to Textile's funds gate rather than
-executed on mainnet.
+| #   | What it proves                                                         | Transaction                                                          | Block      |
+| --- | ---------------------------------------------------------------------- | -------------------------------------------------------------------- | ---------- |
+| M1  | ERC-8004 identity `agentId 10178`, `ownerOf(10178)` = agent wallet     | `0xb2f317d61d89c51f7cbf94b6adb81da238da6a71d4c43a1d66650ca5076fb835` | —          |
+| M2  | The app really appends the tag on mainnet                              | `0xd7c9d6d8d7a03761340b806b1a036db04e7ff9ac9d4442032b022a47f5ffcf25` | 84,024,601 |
+| M3  | The agent acquires the sell token it needs (Uniswap V3 `WCELO → USDT`) | `0xbab5881e4390f5028020a453c128fc194e7c6ec75748912a217a83455f004581` | —          |
+| M4  | **Beneficiary payout**, tagged, to an independent wallet               | `0xa53f2f5d36d9b244717dc1fca0d973de4dc45cc1e04e4335cc9701a51686f566` | 84,026,263 |
+
+M4 is `USDT.transfer(0xbb76AEDaF8eac3dE4fDb29D96AbB4DFbA08E783f, 74459)`. The beneficiary
+`0xbb76…783f` is **not** the agent: the agent is `0x39F2…7c9b`, and `0xbb76…783f` is a
+separate address that only ever receives. `orchestrator.ts` refuses to arm a plan whose
+beneficiary equals the agent wallet.
+
+**Celo mainnet — five executed Textile FX swaps, not quotes**
+
+`scripts/textile_celo_watch.mjs` fired five times on 2026-11-29. Each is a real
+`LimitOrderReactor.execute` sent **from our own wallet**, with the attribution suffix in
+**our own calldata** (not a relayer's), and each was submitted back to Textile with its
+tx hash. `verifyTx()` returns `["celo_ffbd757814a2"]` for all five.
+
+| #   | Transaction                                                          | Block      | Gas     |
+| --- | -------------------------------------------------------------------- | ---------- | ------- |
+| 1   | `0x5dca0a51e7aab7e3ae13d7dfd590ccf89d5d31b18a7ccab0f97e7aa46464e026` | 84,039,487 | 198,889 |
+| 2   | `0x1a7dbebfba49e3981b49c6d4235ff8efde11da5c4f2468baa1eea59f3f8fa099` | 84,039,618 | 176,989 |
+| 3   | `0x8c299b3e2940cb23beaee80e3910d8aa96b08fe609251f672e0f99e3220f9e50` | 84,039,747 | 176,989 |
+| 4   | `0x650ca7bf17659cd4058a5abc2368f5d84c1fc2cb3e9ece1eac5a23addf420804` | 84,039,970 | 181,789 |
+| 5   | `0xdf4dd99c658a364ff291798e2b7c403e6fc9deef77f1e648a384979ace976be4` | 84,040,097 | 176,989 |
+
+Across the five fills: 8.70 CELO sold for **0.49965 USD₮** received. Fill #1's RFQ was
+`rfq_tSTacx6eQMpxoPsm`, submitted with status 200.
+
+**Celo Sepolia — the full 7-step pipeline, zero cost**
+
+| Step                                          | Transaction                                                          |
+| --------------------------------------------- | -------------------------------------------------------------------- |
+| ERC-8004 `agentId 1215`                       | `0x7249ba00ebf35fb8a188811ef7a045c19fa9fdf4f8484de1b2ef22fdb2bf26b3` |
+| x402 settlement (`transferWithAuthorization`) | `0x8dd4443ede9087e3253913c9e43d60bbc990968d4e349430e258476ff8030317` |
+| Altana `grantSession` (scoped smart wallet)   | `0x2ab59d4feb6ae37ec75ab569654576d44346cca57d0574c6691ce8914037c29a` |
+
+Altana's relay submits that last one, so the suffix sits inside the inner call rather than
+the outer calldata. The session is still enforced on-chain: spend cap, contract allowlist,
+expiry, 1-tx revoke.
+
+**Corridors: what is actually live.** Textile's Celo address book lists **cNGN, USDC,
+wARS, wBRL and IDRX**, each paired with USD₮. `wMXN` and `wCOP` are configured in
+`config.ts` but are **not live on Textile's Celo list** — treat them as planned, not
+shipped. Live quote at the time of writing: **1,733 wARS per USD₮** (2.00 USD₮ →
+3,466.41 wARS).
 
 ### Live settlement — reproduce it yourself
 

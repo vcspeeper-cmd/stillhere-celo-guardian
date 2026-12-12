@@ -58,11 +58,18 @@ Copy `.env.example` → `.env` and populate:
 - [x] Run `npm run build && npm start` and verify `GET /healthz` and `GET /.well-known/agent-registration.json`. — ✅ live at `https://shuiyun.us.ci/stillhere/`
 - [x] **ERC-8021 tag seen on mainnet** — tx `0xd7c9d6d8d7a03761340b806b1a036db04e7ff9ac9d4442032b022a47f5ffcf25` (block 84024601), `verifyTx()` → `["celo_ffbd757814a2"]`
 - [x] **Beneficiary payout on mainnet, tagged, to an independent wallet** — tx `0xa53f2f5d36d9b244717dc1fca0d973de4dc45cc1e04e4335cc9701a51686f566` (block 84026263), `USDT.transfer(0xbb76AEDaF8eac3dE4fDb29D96AbB4DFbA08E783f, 74459)`, suffix decoded → `celo_ffbd757814a2`
-- [x] **Textile FX live mainnet RFQ** — TakerControl proof accepted; blocked only by Textile's 1.00 USD₮ RFQ minimum (wallet holds 0.074459 USD₮). Live quotes for all 6 corridors recorded.
+- [x] **Textile FX live mainnet RFQ** — TakerControl proof accepted; live quotes for all 6 corridors recorded.
+- [x] **Textile FX swap executed on mainnet — 5 times, all tagged.** `scripts/textile_celo_watch.mjs` fired on 2026-11-29; each is a real `LimitOrderReactor.execute` from our own wallet with our own ERC-8021 suffix, and each was submitted back to Textile with its tx hash (`verifyTx()` → `["celo_ffbd757814a2"]`):
+  - `0x5dca0a51e7aab7e3ae13d7dfd590ccf89d5d31b18a7ccab0f97e7aa46464e026` (block 84,039,487)
+  - `0x1a7dbebfba49e3981b49c6d4235ff8efde11da5c4f2468baa1eea59f3f8fa099` (block 84,039,618)
+  - `0x8c299b3e2940cb23beaee80e3910d8aa96b08fe609251f672e0f99e3220f9e50` (block 84,039,747)
+  - `0x650ca7bf17659cd4058a5abc2368f5d84c1fc2cb3e9ece1eac5a23addf420804` (block 84,039,970)
+  - `0xdf4dd99c658a364ff291798e2b7c403e6fc9deef77f1e648a384979ace976be4` (block 84,040,097)
+  - Across the five: 8.70 CELO sold, 0.49965 USD₮ received.
 - [x] Demo video recorded and published — `https://shuiyun.us.ci/stillhere/demo.html`
 - [ ] Execute one real mainnet escalation drill (`ENABLE_LIVE_DRILL=1` temporarily for the demo, then set back to `0`) and confirm:
   - x402 wellness & dispatch tx hashes on Celoscan with ERC-8021 suffix verified — ⚠️ Sepolia only so far
-  - Textile FX swap tx hash + beneficiary local-token transfer tx hash with ERC-8021 suffix verified — ⚠️ payout ✅ mainnet, swap blocked by 1.00 USD₮ RFQ minimum
+  - Textile FX swap tx hash + beneficiary local-token transfer tx hash with ERC-8021 suffix verified — ✅ both mainnet: five tagged swaps (see above) and the tagged payout `0xa53f2f5d…1686f566`
   - Agent Vault blind sign-in audit (`credentialsExposed: false`, `signedIn: true`) — ✅ sandbox card
   - 1-click Altana session revocation test — ✅ Sepolia
 - [ ] Invite another hackathon team's ERC-8004 agent to call `POST /api/x402/wellness-ping` (real independent usage counts 15% of score; self-dealing = 0).
@@ -81,26 +88,26 @@ Copy `.env.example` → `.env` and populate:
 
 ### Remaining gap before Dec 7
 
-| Gap | Impact | Owner |
-|---|---|---|
+| Gap                                                       | Impact                                                                                                                                                                                                       | Owner                  |
+| --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------- |
 | **PUBLIC X POST** field holds a GitHub URL, not an X post | Event rules: "Required for the Agent Vault and Self Agent ID tracks: a post from a team member ... tagging @selfxyz and @Celo". Missing it means **not scored in those two tracks** ($1,000 + $1,000 pools). | needs a real X account |
-| Altana product review | Done: issue #1, link now in the Altana track field (5,000 XP per review, up to 10) | done 2026-11-29 |
-| AskBots review round 2 (Dec 4) | Organiser-side, posted as a GitHub issue on this repo. Repo is public and resolves. | nothing to do |
+| Altana product review                                     | Done: issue #1, link now in the Altana track field (5,000 XP per review, up to 10)                                                                                                                           | done 2026-11-29        |
+| AskBots review round 2 (Dec 4)                            | Organiser-side, posted as a GitHub issue on this repo. Repo is public and resolves.                                                                                                                          | nothing to do          |
 
 ## Altana review XP — exact blocker (re-measured 2026-11-29 08:18 UTC)
 
 The event requires an Altana wallet **registered on the Celo mainnet KeyStore** before a review
 counts, and credits the 5,000 XP to that Keystore address.
 
-| Item | Value |
-|---|---|
-| `getRegistrationFeeInWei()` (one registration) | 8.7047 CELO |
-| `registrationValueFor(fee)` = fee × 110% | 9.5752 CELO |
-| **What the intent actually sends: 2 controller calls** | **19.1504 CELO** |
-| `quoteGrantSession` reports as `needed` | 9.5752 CELO ← **under-reports 2×** |
-| `quoteGrantSession` reports `sufficient` | **true** ← wrong; `complete: false` is the honest field |
-| Our CELO after bridging + swapping everything | 10.40 → **8.38 CELO** after the 1.739 CELO Textile fill |
-| **Shortfall** | **≈ 10.9 CELO ≈ $0.63** (19.15 + ~0.1 relay − 8.38) |
+| Item                                                   | Value                                                   |
+| ------------------------------------------------------ | ------------------------------------------------------- |
+| `getRegistrationFeeInWei()` (one registration)         | 8.7047 CELO                                             |
+| `registrationValueFor(fee)` = fee × 110%               | 9.5752 CELO                                             |
+| **What the intent actually sends: 2 controller calls** | **19.1504 CELO**                                        |
+| `quoteGrantSession` reports as `needed`                | 9.5752 CELO ← **under-reports 2×**                      |
+| `quoteGrantSession` reports `sufficient`               | **true** ← wrong; `complete: false` is the honest field |
+| Our CELO after bridging + swapping everything          | 10.40 → **8.38 CELO** after the 1.739 CELO Textile fill |
+| **Shortfall**                                          | **≈ 10.9 CELO ≈ $0.63** (19.15 + ~0.1 relay − 8.38)     |
 
 The relay's own words, on a wallet holding 9.7 CELO:
 
